@@ -138,16 +138,11 @@ th:first-child,td:first-child{text-align:left}
           <button class="btn small vb" data-v="top" aria-pressed="false">Верхня мітка</button>
           <button class="btn small vb" data-v="follow" aria-pressed="false">Стежити за кулькою</button>
           <button class="btn small vb" data-v="bot" aria-pressed="false">Нижня мітка</button>
-          <button class="btn small vb" id="panBtn" aria-pressed="false" title="Ліва кнопка миші зсуває модель; обертання — права кнопка">Зсув моделі</button>
-          <span style="flex-basis:100%;height:0"></span>
-          <button class="btn small vb" data-l="gly" aria-pressed="false">Гліцерин</button>
-          <button class="btn small vb" data-l="cas" aria-pressed="false">Касторова олія</button>
-          <button class="btn small vb" data-l="oil" aria-pressed="false">Моторне мастило</button>
         </div>
         <div class="vbottom">
           <div class="hud">
             <div class="sw"><small>Секундомір</small><b id="swv">0:00,00</b></div>
-            <div class="status" id="stat">Оберіть кульку на столі</div>
+            <div class="status" id="stat">Оберіть кульку на столі або візьміть її мишею</div>
           </div>
           <div class="grp" id="speeds" role="group" aria-label="Швидкість часу"></div>
         </div>
@@ -196,7 +191,7 @@ th:first-child,td:first-child{text-align:left}
         <h2><span class="n">3</span>Густина рідини</h2>
         <label class="f" style="flex:none">Аерометр<select id="aero"></select></label>
         <div class="row"><button class="btn" id="rMeas">Виміряти аерометром</button><span class="read" id="rOut">—</span></div>
-        <p class="note">Є три аерометри з різними діапазонами шкали, ціна поділки 10 кг/м³. Оберіть той, шкала якого охоплює густину рідини. Під час вимірювання аерометр опускається в ту саму трубу (вид «Аерометр») і плаває в рідині: густину відлічують за поділкою на стеблині біля поверхні рідини. Три рідини з таблиці нижче можна перемикати кліком по рядку. Густину свинцю беремо з таблиці: ρ = 11340 кг/м³.</p>
+        <p class="note">Є три аерометри з різними діапазонами шкали, ціна поділки 10 кг/м³. Оберіть той, шкала якого охоплює густину рідини. Під час вимірювання аерометр опускається в ту саму трубу (вид «Аерометр») і плаває в рідині: густину відлічують за поділкою на стеблині біля поверхні рідини. Рідини з таблиці нижче (три відомі й одна невідома) можна перемикати кліком по рядку. Густину свинцю беремо з таблиці: ρ = 11340 кг/м³.</p>
         <div class="tw"><table id="densT"></table></div>
       </section>
 
@@ -208,6 +203,9 @@ th:first-child,td:first-child{text-align:left}
           <button class="btn" id="fetch">Дістати кульку</button>
         </div>
         <label class="row note"><input type="checkbox" id="auto"> Автоматичний секундомір (старт і стоп на мітках)</label>
+        <div class="row note"><label class="row"><input type="checkbox" id="strobe"> Режим стробоскопа, інтервал</label>
+          <select id="sdt" aria-label="Інтервал спалахів стробоскопа" style="width:auto"><option value="0.1">0,1 с</option><option value="0.2">0,2 с</option><option value="0.5">0,5 с</option><option value="1">1 с</option></select></div>
+        <p class="note" id="strobeOut" aria-live="polite"></p>
         <p class="note">Вручну: «Старт» (або пробіл), коли кулька проходить верхню мітку, «Стоп», коли нижню. Повільніший час зменшує похибку реакції. У циліндрі кульку збільшено для наочності.</p>
         <div class="row"><button class="btn pri" id="rec">Записати в журнал</button><span class="read" id="recOut">t = —</span></div>
       </section>
@@ -303,7 +301,8 @@ const G=9.81, R=0.025, RK=11340, YB=0.03, HL=0.60, YS=YB+0.01+HL, HDROP=0.05;
 const LIQ={
   gly:{name:"Гліцерин",rho20:1260,beta:0.00061,eta20:1.41,B:6900,color:0xd9e8dd,op:0.30},
   cas:{name:"Касторова олія",rho20:960,beta:0.00070,eta20:0.986,B:6000,color:0xe3c66b,op:0.50},
-  oil:{name:"Моторне мастило",rho20:880,beta:0.00068,eta20:0.29,B:4500,color:0x9c5c1e,op:0.60}
+  oil:{name:"Моторне мастило",rho20:880,beta:0.00068,eta20:0.29,B:4500,color:0x9c5c1e,op:0.60},
+  unk:{name:"Невідома рідина",rho20:1100,beta:0.00055,eta20:0.52,B:5200,color:0x8fc7d9,op:0.40}
 };
 const SPEEDS=[0.25,0.5,1,2,4,8];
 const AERO=[{n:"А",lo:800,hi:1000},{n:"Б",lo:1000,hi:1200},{n:"В",lo:1200,hi:1400}];
@@ -352,6 +351,8 @@ function physics(ball){
 /* ---------- 3D ---------- */
 const cv=$("#cv");
 let renderer,scene,camera,controls,ballMesh,arrows,funnel,arm,marks={},dimLine,dimLbl,liquidMesh,meniscus,webgl=true;
+let ghosts=[],hdrag=null,handPos=null,dropZone=null,ghostMat=null;
+const inZone=p=>Math.abs(p.x)<0.035&&p.y>YS-0.02&&p.y<YS+0.32;
 let trayBalls=[],trayLbls=[],trayHit=[],mic=null,curView="all",labelsOn=true;
 const TX=0.0,TZ=0.30,MX=0.17,MZ=0.30;
 const trayPos=(i,d)=>new THREE.Vector3(TX+(i-2)*0.034,0.006+d/2000,TZ);
@@ -462,15 +463,32 @@ function initScene(){
   mic={group:mg,mov:mov};
   // кулька
   ballMesh=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),new THREE.MeshStandardMaterial({color:0x9aa1a7,metalness:0.55,roughness:0.3}));ballMesh.visible=false;ballMesh.renderOrder=1;scene.add(ballMesh);
+  handPos=new THREE.Vector3();
+  dropZone=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.32,28,1,true),new THREE.MeshBasicMaterial({color:0x3fcf9f,transparent:true,opacity:0.14,side:THREE.DoubleSide,depthWrite:false}));
+  dropZone.position.set(0,YS+0.15,0);dropZone.visible=false;dropZone.renderOrder=4;scene.add(dropZone);
+  ghostMat=new THREE.MeshBasicMaterial({color:0xffc94a,transparent:true,opacity:0.55,depthWrite:false});
   const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null,gdrag=null,mdrag=null;
   const aim=e=>{const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,camera)};
   cv.addEventListener("pointerdown",e=>{
     pd={x:e.clientX,y:e.clientY,t:performance.now()};aim(e);
     const mh=ray.intersectObjects([marks.topH,marks.botH],false)[0];
     if(mh&&sim.phase!=="falling"){mdrag=mh.object===marks.topH?"top":"bot";controls.enabled=false;pd=null;return}
+    const hh=sim.phase==="falling"?null:(ray.intersectObjects(trayHit,false)[0]||(sim.phase==="micro"&&ballMesh.visible?ray.intersectObject(ballMesh,false)[0]:null));
+    if(hh){hdrag={i:hh.object.userData.i!==undefined?hh.object.userData.i:st.sel,x:e.clientX,y:e.clientY,active:false};controls.enabled=false;try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
     if(ray.intersectObjects(mic.group.children,true)[0]){gdrag={x0:e.clientX,g0:+$("#slide").value,active:false};controls.enabled=false}
   },true);
+  const tubePlane=new THREE.Plane(new THREE.Vector3(0,0,1),0);
+  const startHand=()=>{hdrag.active=true;st.sel=hdrag.i;sim.phase="hand";sim.depth=-HDROP;clearGhosts();setBallVisual();renderChips();dropZone.visible=true;
+    setStat("Кулька в руці: піднесіть над трубу й відпустіть");if(curView!=="all")applyView("all")};
+  const returnBall=()=>{dropZone.visible=false;st.sel=null;sim.phase="idle";setBallVisual();renderChips();setStat("Кульку повернуто на стіл");save()};
+  const finishHand=()=>{dropZone.visible=false;
+    if(inZone(handPos)){st.x0=Math.max(-15,Math.min(15,Math.round(handPos.x*1000)));$("#x0").value=st.x0;renderSetup();$("#drop").onclick()}
+    else{returnBall();msg("Кульку відпущено не над трубою — її повернуто на стіл. Піднесіть кульку над верхній край труби й відпустіть.","err")}};
   cv.addEventListener("pointermove",e=>{
+    if(hdrag){if(!hdrag.active){if(Math.hypot(e.clientX-hdrag.x,e.clientY-hdrag.y)<6)return;startHand()}
+      aim(e);const pt=new THREE.Vector3();
+      if(ray.ray.intersectPlane(tubePlane,pt)){handPos.set(Math.max(-0.5,Math.min(0.6,pt.x)),Math.max(0.03,Math.min(1.0,pt.y)),0);dropZone.material.opacity=inZone(handPos)?0.32:0.14}
+      return}
     if(mdrag){aim(e);const pt=new THREE.Vector3();
       if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),pt)){const dep=Math.round((YS-pt.y)*1000)/1000;
         if(mdrag==="top")st.top=Math.max(0.05,Math.min(0.20,dep));else st.bot=Math.max(0.35,Math.min(0.55,dep));
@@ -483,8 +501,10 @@ function initScene(){
     $("#slide").value=Math.max(0,Math.min(8,gdrag.g0+dx/ppm*(e.shiftKey?0.2:1)));drawMicro();
   });
   const endDrag=()=>{if(gdrag||mdrag){gdrag=null;mdrag=null;controls.enabled=true}};
-  cv.addEventListener("pointercancel",()=>{endDrag();pd=null});
+  cv.addEventListener("pointercancel",()=>{endDrag();pd=null;if(hdrag){const a=hdrag.active;hdrag=null;controls.enabled=true;if(a)returnBall()}});
   cv.addEventListener("pointerup",e=>{
+    if(hdrag){const hd=hdrag;hdrag=null;controls.enabled=true;try{cv.releasePointerCapture(e.pointerId)}catch(_){}
+      if(hd.active){pd=null;finishHand();return}}
     const wasDrag=gdrag&&gdrag.active;endDrag();
     if(!pd)return;const moved=Math.hypot(e.clientX-pd.x,e.clientY-pd.y),dt=performance.now()-pd.t;pd=null;
     if(wasDrag||moved>5||dt>500)return;
@@ -521,7 +541,7 @@ function sizeR(){
 let tween=null,follow=false;
 function setView(p,t){tween={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:p,t1:t}}
 const microBall=()=>new THREE.Vector3(MX+(st.sel===null?0:st.balls[st.sel].d/2000),0.009,MZ);
-const ballPos=()=>sim.phase==="micro"?microBall():(sim.phase==="idle"?new THREE.Vector3(st.x0/1000,YS+HDROP,0):new THREE.Vector3(st.x0/1000,YS-sim.depth,0));
+const ballPos=()=>sim.phase==="hand"?handPos:sim.phase==="micro"?microBall():(sim.phase==="idle"?new THREE.Vector3(st.x0/1000,YS+HDROP,0):new THREE.Vector3(st.x0/1000,YS-sim.depth,0));
 function applyView(v){
   follow=(v==="follow");curView=v;
   document.querySelectorAll("#views button[data-v]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)));
@@ -536,9 +556,16 @@ function applyView(v){
 }
 
 /* ---------- імітація ---------- */
-const sim={phase:"idle",clock:0,t0:0,depth:-HDROP,P:null,tTop:0,tBot:0};
+const sim={sk:0,phase:"idle",clock:0,t0:0,depth:-HDROP,P:null,tTop:0,tBot:0};
 const sw={state:"idle",t0:0,val:0};
 function ballIdx(){return st.sel}
+function clearGhosts(){ghosts.forEach(g=>scene.remove(g.m));ghosts=[];sim.sk=0;const o=$("#strobeOut");if(o)o.textContent=""}
+function addGhost(dd,dS){
+  const m=new THREE.Mesh(ballMesh.geometry,ghostMat);m.scale.setScalar(st.balls[st.sel].d/2000*4);m.position.set(st.x0/1000,YS-dd,0);m.renderOrder=3;scene.add(m);
+  ghosts.push({m,dd});const n=ghosts.length;let t="Кадрів: "+n+" (Δt = "+f(dS,1)+" с)";
+  if(n>=2){const ds=(ghosts[n-1].dd-ghosts[n-2].dd);t+=" · останній крок Δs = "+f(ds*1000,1)+" мм, v ≈ "+f(ds/dS,3)+" м/с"}
+  $("#strobeOut").textContent=t;
+}
 function setBallVisual(){
   if(!webgl)return;
   trayBalls.forEach((m,i)=>{m.visible=st.sel!==i});
@@ -589,6 +616,7 @@ function frame(now){
   if(sim.phase==="falling"){
     const tb=sim.clock-sim.t0,P=sim.P;
     sim.depth=P.depth(tb);
+    if(st.strobe){const dS=st.sdt||0.2;while(sim.sk<400&&tb>=(sim.sk+1)*dS-1e-9){sim.sk++;const dd=P.depth(sim.sk*dS);if(dd>P.dmax)break;addGhost(dd,dS)}}
     if(st.auto){
       if(sw.state==="idle"&&tb>=sim.tTop){sw.state="run";sw.t0=sim.t0+sim.tTop+gauss()*0.005}
       if(sw.state==="run"&&tb>=sim.tBot){sw.val=sim.t0+sim.tBot+gauss()*0.005-sw.t0;sw.state="stop"}
@@ -688,7 +716,6 @@ function selBall(i){
 function lock(){const l=st.runs.length>0;$("#liq").disabled=l;$("#T").disabled=l;
   $("#resetNote").textContent=l?"Рідину й температуру не можна змінити, поки в журналі є записи.":""}
 function renderSetup(){
-  document.querySelectorAll("#views button[data-l]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===st.liquid)));
   $("#liq").innerHTML=Object.keys(LIQ).map(k=>`<option value="${k}"${k===st.liquid?" selected":""}>${LIQ[k].name}</option>`).join("");
   $("#T").value=st.T;$("#Tv").textContent=f(st.T,1)+" °C";
   $("#x0").value=st.x0;$("#x0v").textContent=f(st.x0,0)+" мм";
@@ -698,7 +725,7 @@ function renderSetup(){
   $("#rOut").textContent=st.rhoM===null?"—":"ρ = "+f(st.rhoM,0)+" кг/м³";
   renderDens();
   $("#aero").innerHTML=AERO.map((a,i)=>`<option value="${i}"${i===(st.aero||0)?" selected":""}>Аерометр ${a.n}: ${a.lo}–${a.hi} кг/м³</option>`).join("");
-  $("#auto").checked=!!st.auto;
+  $("#auto").checked=!!st.auto;$("#strobe").checked=!!st.strobe;$("#sdt").value=String(st.sdt||0.2);$("#strobeOut").hidden=!st.strobe;
   $("#speeds").innerHTML=SPEEDS.map(s=>`<button data-s="${s}" aria-pressed="${s===st.speed}">×${String(s).replace(".",",")}</button>`).join("");
   lock();
 }
@@ -734,22 +761,18 @@ function bindPanel(){
     if(st.sel===null){msg("Виберіть кульку.","err");return}
     if(sim.phase==="falling"){return}
     if(sim.phase==="rest")fetchBall();
-    sim.P=physics(st.balls[st.sel]);sim.tTop=sim.P.cross(st.top);sim.tBot=sim.P.cross(st.bot);
+    clearGhosts();sim.P=physics(st.balls[st.sel]);sim.tTop=sim.P.cross(st.top);sim.tBot=sim.P.cross(st.bot);
     sim.t0=sim.clock;sim.phase="falling";if(st.auto&&sw.state!=="idle")sw.state="idle";
     setStat("Кулька падає");applyView("follow");msg("Кульку відпущено. "+(st.auto?"Секундомір спрацює на мітках.":"Натисніть «Старт» на верхній мітці та «Стоп» на нижній."));
   };
   $("#fetch").onclick=()=>fetchBall();
   $("#sw").onclick=swToggle;
   $("#auto").onchange=e=>{st.auto=e.target.checked;save()};
+  $("#strobe").onchange=e=>{if(sim.phase==="falling"){e.target.checked=!!st.strobe;return}st.strobe=e.target.checked;if(!st.strobe)clearGhosts();save();renderSetup()};
+  $("#sdt").onchange=e=>{if(sim.phase==="falling"){e.target.value=String(st.sdt||0.2);return}st.sdt=+e.target.value;clearGhosts();save()};
   $("#rec").onclick=record;
   $("#speeds").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.s;save();renderSetup()};
-  $("#panBtn").onclick=e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",String(on));
-    if(webgl){controls.mouseButtons={LEFT:on?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:on?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN};
-      controls.touches={ONE:on?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};controls.screenSpacePanning=true}
-    msg(on?"Режим зсуву: перетягуйте сцену лівою кнопкою миші (обертання — правою).":"Режим обертання: ліва кнопка обертає, права зсуває сцену.")};
-  $("#views").onclick=e=>{const q=e.target.closest("button[data-l]");
-    if(q){if(st.runs.length){msg("Рідину не можна змінити, поки в журналі є записи. Натисніть «Нова серія».");return}
-      $("#liq").value=q.dataset.l;$("#liq").onchange({target:$("#liq")});return}
+  $("#views").onclick=e=>{
     const b=e.target.closest("button[data-v]");if(b)applyView(b.dataset.v)};
   document.addEventListener("keydown",e=>{
     if(e.code!=="Space")return;const t=e.target.tagName;if(["BUTTON","INPUT","SELECT","TEXTAREA"].includes(t))return;
@@ -758,6 +781,7 @@ function bindPanel(){
 }
 function fetchBall(){
   if(st.sel===null)return;
+  clearGhosts();
   sim.phase="micro";sim.depth=-HDROP;setStat("Кулька №"+(st.sel+1)+" в мікрометрі");
 }
 function record(){
@@ -793,7 +817,7 @@ let resetArm=false;
 $("#reset").onclick=()=>{
   if(!resetArm){resetArm=true;$("#reset").textContent="Точно очистити? Натисніть ще раз";setTimeout(()=>{resetArm=false;$("#reset").textContent="Нова серія"},4000);return}
   resetArm=false;$("#reset").textContent="Нова серія";
-  st=newState();sim.phase="idle";sim.depth=-HDROP;sw.state="idle";setBallVisual();updateMarks();updateFunnel();updateLiquid();save();
+  clearGhosts();st=newState();sim.phase="idle";sim.depth=-HDROP;sw.state="idle";setBallVisual();updateMarks();updateFunnel();updateLiquid();save();
   renderChips();renderSetup();renderLog();drawMicro();setStat("Оберіть кульку на столі");msg("Нову серію розпочато: кульки мають нові розміри.","ok");
 };
 
