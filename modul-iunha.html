@@ -1,0 +1,901 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 0;padding:7px 14px;background:#1A2225;color:#fff;border:1px solid #6b7b80;border-radius:6px;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,Arial,sans-serif;text-decoration:none">← На головну</a>
+
+<title>ЛР №12 Модуль Юнга</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: заголовок + вкладки; «Дослід» = 3D-сцена зліва, хід роботи справа, під ними панель приладів (лінійка / мікроскоп / окуляри). */
+:root{
+  --bg:#eef1f0; --surface:#fbfcfb; --surface-2:#e3e9e6; --line:#cdd6d2;
+  --fg:#1b2623; --muted:#586a64; --accent:#b4531f; --accent-fg:#ffffff; --accent-soft:#f3dfd1;
+  --good:#2b7a4b; --warn:#9a6200; --bad:#b3261e; --scene-bg:#dde5e2; --plot-grid:#d3dbd8;
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-num:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111715; --surface:#1a2320; --surface-2:#232e2a; --line:#34443f;
+  --fg:#e5ebe8; --muted:#94a79f; --accent:#e58f55; --accent-fg:#1c1209; --accent-soft:#3a2a1e;
+  --good:#5cc489; --warn:#e0a53c; --bad:#f08a80; --scene-bg:#17201d; --plot-grid:#2c3a36; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111715; --surface:#1a2320; --surface-2:#232e2a; --line:#34443f;
+  --fg:#e5ebe8; --muted:#94a79f; --accent:#e58f55; --accent-fg:#1c1209; --accent-soft:#3a2a1e;
+  --good:#5cc489; --warn:#e0a53c; --bad:#f08a80; --scene-bg:#17201d; --plot-grid:#2c3a36; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:15px;line-height:1.5;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600;line-height:1.2}
+h1{font-size:clamp(20px,3.2vw,28px)}
+h2{font-size:18px} h3{font-size:15px}
+p{margin:0}
+.kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-end}
+header .t{display:flex;flex-direction:column;gap:6px;min-width:0}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{font:inherit;font-weight:500;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+nav.tabs button:hover{color:var(--fg)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.grid-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (max-width:900px){.grid-main{grid-template-columns:minmax(0,1fr)}}
+/* 3D */
+.scene{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#d9d5cc;height:min(62vh,520px);min-height:340px;touch-action:none}
+.scene canvas{display:block;width:100%;height:100%;cursor:grab}
+.scene canvas:active{cursor:grabbing}
+.lab{position:absolute;left:0;top:0;display:flex;align-items:center;white-space:nowrap;pointer-events:none;will-change:transform}
+.lab .dot{width:7px;height:7px;border-radius:50%;background:#ee7a2e;margin-left:-3.5px;flex:none;box-shadow:0 0 0 1px #0006}
+.lab .txt{margin-left:6px;background:#26313a;color:#fff;font:600 13px/1.2 var(--font-ui);padding:4px 8px;border-radius:3px;box-shadow:0 1px 3px #0005}
+.scene-bar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;pointer-events:none}
+.scene-bar>*{pointer-events:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.legend{position:absolute;left:10px;top:10px;font-size:12px;line-height:1.5;background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--line);border-radius:8px;padding:6px 10px;pointer-events:none}
+.legend b{font-family:var(--font-num);color:var(--accent)}
+.readout{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--muted)}
+.readout b{font-family:var(--font-num);font-weight:500;color:var(--fg)}
+/* controls */
+.btn{font:inherit;font-weight:500;font-size:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.07)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.loadbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.discs{display:flex;gap:6px;margin-top:4px}
+.disc{flex:1;height:10px;border-radius:3px;background:var(--surface-2);border:1px solid var(--line)}
+.disc.on{background:var(--accent);border-color:var(--accent)}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ol.steps li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px}
+ol.steps .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:1px;display:grid;place-items:center;font-size:12px;color:var(--accent-fg)}
+ol.steps li.done .dot{background:var(--good);border-color:var(--good)}
+ol.steps li.done .dot::after{content:"✓"}
+ol.steps li.now .dot{border-color:var(--accent)}
+ol.steps li.done{color:var(--muted)}
+.hint{font-size:13px;color:var(--muted)}
+.msg{font-size:13px;min-height:20px}
+.msg.ok{color:var(--good)} .msg.err{color:var(--bad)} .msg.warn{color:var(--warn)}
+/* instrument panel */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;background:var(--surface);color:var(--muted);border:0;padding:8px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.inst{display:grid;gap:16px}
+.inst.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.inst.two{grid-template-columns:minmax(0,1fr)}}
+.eye{display:flex;flex-direction:column;gap:8px;min-width:0}
+.eye canvas{width:100%;height:190px;border-radius:8px;border:1px solid var(--line);background:#0b0f0e;cursor:crosshair;touch-action:none;display:block}
+.field{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.field label{color:var(--muted)}
+input[type=number]{font:500 14px var(--font-num);width:104px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+select{font:500 14px var(--font-ui);padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);max-width:100%}
+input[type=number].active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.pill{font:500 12px var(--font-num);padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+/* tables */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th{background:var(--surface-2);font-weight:600;text-align:center}
+td:first-child,th:first-child{text-align:center}
+td.num{font-family:var(--font-num)}
+tr.empty td{color:var(--muted);text-align:center}
+.cap{font-size:13px;color:var(--muted);margin-bottom:8px}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font:500 18px var(--font-num)}
+.final{font:500 clamp(18px,3vw,24px) var(--font-num);color:var(--accent);padding:12px 0}
+canvas.plot{width:100%;height:300px;display:block}
+/* theory */
+.theory{display:flex;flex-direction:column;gap:16px;max-width:860px}
+.theory p{max-width:70ch}
+.eq{display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:8px;padding:10px 16px;margin:8px 0;font-size:17px;font-family:'IBM Plex Serif',Georgia,serif;font-style:italic}
+.eq .n{font:400 13px var(--font-num);font-style:normal;color:var(--muted)}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 3px}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.theory ul,.theory ol{margin:4px 0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.theory table th,.theory table td{text-align:left}
+.tcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.box{border:1px dashed var(--warn);border-radius:8px;padding:10px 14px;font-size:13px;background:var(--surface)}
+.box b{font-family:var(--font-num);font-weight:500}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap" id="root">
+  <header>
+    <div class="t">
+      <span class="kicker">Загальна фізика · Механіка · Віртуальний практикум</span>
+      <h1>Лабораторна робота №12. Визначення модуля Юнга методом розтягу дротини</h1>
+    </div>
+    </header>
+
+  <nav class="tabs" role="tablist" aria-label="Розділи роботи">
+    <button role="tab" aria-selected="true" data-tab="exp" id="tab-exp">Дослід</button>
+    <button role="tab" aria-selected="false" data-tab="log" id="tab-log">Журнал</button>
+    <button role="tab" aria-selected="false" data-tab="calc" id="tab-calc">Обробка</button>
+    <button role="tab" aria-selected="false" data-tab="theory" id="tab-theory">Теорія</button>
+  </nav>
+
+  <!-- ДОСЛІД -->
+  <section id="p-exp" role="tabpanel" aria-labelledby="tab-exp" class="col">
+    <div class="grid-main">
+      <div class="col">
+        <div class="scene" id="scene">
+          <div class="legend">Обертання: ліва кнопка миші · зсув: права · масштаб: колесо</div>
+          <div class="scene-bar">
+            <div class="chips">
+              <button class="chip" data-view="all">Загальний вигляд</button>
+              <button class="chip" data-view="m4">Мікроскоп 4</button>
+              <button class="chip" data-view="m5">Мікроскоп 5</button>
+              <button class="chip" data-view="load">Вантаж</button>
+              <button class="chip" id="tagsBtn" aria-pressed="true" title="Показати або сховати номери деталей і підказку">Підписи</button>
+            </div>
+            <button class="chip" id="exag" aria-pressed="true" title="Справжнє видовження ~0,2 мм непомітне оком. Умовно збільшуємо зміщення в сцені.">Зміщення ×60</button>
+          </div>
+        </div>
+        <div class="readout" id="readout"></div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <h2>Дротина</h2>
+          <p class="hint" style="margin:6px 0 10px">Оберіть матеріал дротини або залиште невідомий і визначте його за значенням E. Після заміни вимірювання починаються з початку.</p>
+          <div class="field"><label for="matSel">Матеріал</label>
+            <select id="matSel"><option value="random">Невідомий (випадковий)</option><option value="steel">Сталь</option><option value="copper">Мідь</option><option value="brass">Латунь</option><option value="alu">Алюміній</option></select>
+            <button class="btn" id="applyMat">Встановити дротину</button></div>
+          <div class="msg" id="matMsg"></div>
+          <div class="readout" id="matInfo" style="margin-top:4px"></div>
+        </div>
+        <div class="card">
+          <h2>Навантаження</h2>
+          <p class="hint" style="margin:6px 0 10px">Дротина розтягується початковим вантажем (1). Додавайте диски по 0,5 кг на підвіс.</p>
+          <div class="loadbtns">
+            <button class="btn" id="mMinus">− 0,5 кг</button>
+            <button class="btn primary" id="mPlus">+ 0,5 кг</button>
+            <button class="btn" id="mZero">Зняти все</button>
+          </div>
+          <div class="discs" id="discs"></div>
+          <div class="msg" id="loadMsg"></div>
+        </div>
+        <div class="card">
+          <h2>Хід роботи</h2>
+          <ol class="steps" id="steps" style="margin-top:10px"></ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <h2>Вимірювальні прилади</h2>
+        <div class="seg" role="group" aria-label="Прилад">
+          <button data-inst="ruler" aria-pressed="true">Лінійка · l₀</button>
+          <button data-inst="diam" aria-pressed="false">Мікроскоп · d</button>
+          <button data-inst="read" aria-pressed="false">Мікроскопи 4 і 5 · відліки</button>
+        </div>
+      </div>
+
+      <div id="i-ruler" class="inst">
+        <p class="hint">Лінійка лежить уздовж дротини. Два збільшені фрагменти показують, де на лінійці стоять ліва й права мітки. Клацніть на шкалі, щоб поставити курсор на мітку, і запишіть відліки. l₀ = x₂ − x₁ (мм).</p>
+        <div class="inst two">
+          <div class="eye"><span class="pill">Ліва мітка</span><canvas id="cv-r1"></canvas>
+            <div class="field"><label for="r1">x₁, мм</label><input type="number" id="r1" step="0.1"></div></div>
+          <div class="eye"><span class="pill">Права мітка</span><canvas id="cv-r2"></canvas>
+            <div class="field"><label for="r2">x₂, мм</label><input type="number" id="r2" step="0.1"></div></div>
+        </div>
+        <div class="row"><button class="btn primary" id="recL0">Записати l₀</button><span class="msg" id="msgL0"></span></div>
+      </div>
+
+      <div id="i-diam" class="inst" hidden>
+        <p class="hint">Окулярну шкалу мікроскопа 4 повернуто упоперек дротини (ціна поділки C₁). Поставте курсор на ліву, потім на праву межу зображення дротини. d = (n₂ − n₁)·C₁. Виміряйте діаметр у трьох різних місцях.</p>
+        <div class="eye"><span class="pill" id="dPlace">Місце 1 з 3</span><canvas id="cv-d"></canvas>
+          <div class="field">
+            <label for="dL">ліва межа</label><input type="number" id="dL" step="0.1">
+            <label for="dR">права межа</label><input type="number" id="dR" step="0.1">
+            <span class="pill" id="dVal">d = —</span>
+          </div></div>
+        <div class="row"><button class="btn primary" id="recD">Записати d</button><span class="msg" id="msgD"></span></div>
+      </div>
+
+      <div id="i-read" class="inst" hidden>
+        <p class="hint">Через окуляри видно мітки на дротині та шкалу. Зображення обернене, тому при видовженні мітки зміщуються вліво (відліки зменшуються). Спочатку запишіть початкові відліки при ненавантаженій дротині, потім додавайте вантаж.</p>
+        <div class="inst two">
+          <div class="eye"><span class="pill">Мікроскоп 4 · C₁ = <span id="c1">0,0100</span> мм/под.</span><canvas id="cv-m1"></canvas>
+            <div class="field"><label for="n1in">відлік, под.</label><input type="number" id="n1in" step="0.1"></div></div>
+          <div class="eye"><span class="pill">Мікроскоп 5 · C₂ = <span id="c2">0,0105</span> мм/под.</span><canvas id="cv-m2"></canvas>
+            <div class="field"><label for="n2in">відлік, под.</label><input type="number" id="n2in" step="0.1"></div></div>
+        </div>
+        <div class="row"><button class="btn primary" id="recN">Записати відліки</button><span class="msg" id="msgN"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЖУРНАЛ -->
+  <section id="p-log" role="tabpanel" aria-labelledby="tab-log" class="col" hidden>
+    <div class="card">
+      <h2>Таблиця 1а. Результати вимірювань</h2>
+      <p class="cap" id="logCap"></p>
+      <div class="tw"><table id="t1a"></table></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="delLast">Видалити останній рядок</button>
+        <button class="btn" id="clearLog">Очистити журнал</button>
+        <button class="btn" id="copy1a">Копіювати таблицю</button>
+        <button class="btn" id="newWire">Нова дротина</button>
+        <span class="msg" id="logMsg"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ОБРОБКА -->
+  <section id="p-calc" role="tabpanel" aria-labelledby="tab-calc" class="col" hidden>
+    <div class="card">
+      <h2>Таблиця 1б. Обчислення модуля Юнга й похибок</h2>
+      <p class="cap">E<sub>i</sub> = 4mgl₀ / (πd²Δl). Похибку випадкової величини оцінюємо за Ст’юдентом при надійності α = 0,95.</p>
+      <div class="tw"><table id="t1b"></table></div>
+    </div>
+    <div class="grid-main">
+      <div class="card">
+        <h2 style="margin-bottom:12px">Результат</h2>
+        <div class="result" id="resStats"></div>
+        <div class="final" id="finalE">—</div>
+        <p class="hint" id="matHint"></p>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:8px">Закон Гука: σ(ε)</h2>
+        <canvas class="plot" id="plot"></canvas>
+        <p class="hint">Точки лежать на прямій, що проходить через початок координат. Нахил прямої дорівнює модулю Юнга.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ТЕОРІЯ -->
+  <section id="p-theory" role="tabpanel" aria-labelledby="tab-theory" class="theory" hidden>
+    <div class="card">
+      <h2>Мета й прилади</h2>
+      <p style="margin-top:8px">Прилади й матеріали: досліджувана дротина, лінійка, вантажі, установка для визначення модуля Юнга з двома мікроскопами.</p>
+    </div>
+    <div class="card">
+      <h2>Деформація розтягу</h2>
+      <p style="margin-top:8px">Деформацією називають зміну розмірів і форми тіла. Якщо після припинення дії сили тіло відновлює форму, деформація пружна. Якщо ні, деформація пластична. Для однорідного стержня довжиною l₀, який розтягує сила F уздовж осі, мірою деформації є абсолютне видовження Δl = l − l₀ і відносне видовження:</p>
+      <div class="eq"><span>ε = <span class="fr"><span>Δl</span><span>l₀</span></span></span><span class="n">(1)</span></div>
+      <p>Механічна напруга дорівнює відношенню сили пружності до площі поперечного перерізу:</p>
+      <div class="eq"><span>σ = <span class="fr"><span>F<sub>пр</sub></span><span>S</span></span></span><span class="n"></span></div>
+    </div>
+    <div class="card">
+      <h2>Закон Гука і модуль Юнга</h2>
+      <p style="margin-top:8px">При пружній деформації розтягу нормальна напруга прямо пропорційна відносному видовженню:</p>
+      <div class="eq"><span>σ = Eε</span><span class="n">(3)</span></div>
+      <div class="eq"><span><span class="fr"><span>F<sub>пр</sub></span><span>S</span></span> = E <span class="fr"><span>Δl</span><span>l₀</span></span></span><span class="n">(4)</span></div>
+      <p>Коефіцієнт E залежить від матеріалу й називається модулем пружності, або модулем Юнга. Для даної речовини й даних умов він сталий. Звідси:</p>
+      <div class="eq"><span>E = <span class="fr"><span>Fl₀</span><span>SΔl</span></span></span><span class="n">(5)</span></div>
+      <p>Виразивши площу перерізу через діаметр дротини (S = πd²/4) і силу через вагу вантажу (F = mg), отримаємо розрахункову формулу:</p>
+      <div class="eq"><span>E = <span class="fr"><span>4Fl₀</span><span>πd²Δl</span></span> = <span class="fr"><span>4mgl₀</span><span>πd²Δl</span></span></span><span class="n">(6)</span></div>
+    </div>
+    <div class="card">
+      <h2>Установка</h2>
+      <p style="margin-top:8px">Дротина лежить горизонтально й розтягується невеликим початковим вантажем (1), щоб її можна було вважати прямою. Один кінець закріплений у нерухомому тримачі (2). На дротині є мітки (3), які потрапляють у поле зору мікроскопів (4, 5). До другого кінця підвішують вантаж. Відстань між мітками на лінійці дорівнює l₀.</p>
+      <p style="margin-top:8px">Мікроскоп дає обернене зображення, тому при видовженні мітки зміщуються вліво на окулярній шкалі.</p>
+    </div>
+    <div class="card">
+      <h2>Порядок виконання роботи</h2>
+      <ol style="margin-top:8px">
+        <li>Виміряти лінійкою початкову довжину дротини l₀.</li>
+        <li>Виміряти діаметр дротини d мікроскопом, повернувши окулярну шкалу.</li>
+        <li>Налаштувати установку так, щоб мітки чітко потрапляли в поле зору мікроскопів, і зробити початковий відлік положень міток.</li>
+        <li>Збільшуючи навантаження, визначити різниці відліків n₁ (мікроскоп 4) та n₂ (мікроскоп 5).</li>
+        <li>Знайти зміщення міток Δl₁ = n₁C₁ і Δl₂ = n₂C₂, де C₁, C₂ ціни поділки мікроскопів.</li>
+        <li>Знайти абсолютне видовження дротини Δl = Δl₂ − Δl₁.</li>
+        <li>Повторити вимірювання тричі при різних навантаженнях.</li>
+        <li>Результати вимірювань занести в таблицю 1а.</li>
+        <li>Результати обчислень занести в таблицю 1б й оцінити похибки.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Оцінка похибки</h2>
+      <ul style="margin-top:8px">
+        <li>Середнє: Ē = (E₁ + … + E<sub>n</sub>)/n.</li>
+        <li>Відхилення: ΔE<sub>i</sub> = E<sub>i</sub> − Ē.</li>
+        <li>Середня квадратична похибка середнього: S<sub>E</sub> = √(ΣΔE<sub>i</sub>² / (n(n−1))).</li>
+        <li>Абсолютна похибка: ΔE = t<sub>α,n</sub>·S<sub>E</sub>. Для α = 0,95 і n = 3 коефіцієнт Ст’юдента t = 4,30.</li>
+        <li>Відносна похибка: ε<sub>E</sub> = ΔE/Ē · 100 %.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Орієнтовні значення модуля Юнга</h2>
+      <div class="tw" style="margin-top:8px"><table><thead><tr><th>Матеріал</th><th>E, ГПа</th></tr></thead>
+        <tbody><tr><td>Сталь</td><td>190–210</td></tr><tr><td>Мідь</td><td>110–130</td></tr><tr><td>Латунь</td><td>90–110</td></tr><tr><td>Алюміній</td><td>≈ 70</td></tr></tbody></table></div>
+      <p class="hint" style="margin-top:8px">Значення залежать від складу й обробки матеріалу.</p>
+    </div>
+  </section>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+/* ===================== Допоміжне ===================== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const G=9.81, PI=Math.PI;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const r1=(x,n)=>Math.round(x*10**n)/10**n;
+function fmt(x,n){ if(x==null||!isFinite(x)) return '—'; return x.toFixed(n).replace('.',','); }
+function sig(x,n){ if(!x) return 0; const p=Math.pow(10,n-1-Math.floor(Math.log10(Math.abs(x)))); return Math.round(x*p)/p; }
+const tCoef=n=>({2:12.71,3:4.30,4:3.18,5:2.78,6:2.57}[n]||2.5);
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+
+/* ===================== Установка (приховані параметри) ===================== */
+const MATS={steel:{n:'сталь',E:205e9,s:6e9,dr:[0.50,0.60],ref:[190,210]},copper:{n:'мідь',E:120e9,s:5e9,dr:[0.50,0.60],ref:[110,130]},
+  brass:{n:'латунь',E:100e9,s:4e9,dr:[0.50,0.60],ref:[90,110]},alu:{n:'алюміній',E:70e9,s:2e9,dr:[0.70,0.80],ref:[68,72]}};
+const WCOL={steel:['#4a4f52','#c3cacd','#3d4245'],copper:['#6e5a3a','#c58a52','#5b4630'],brass:['#6a5a1e','#dcb84c','#52441a'],alu:['#666b6e','#dde2e4','#555a5d']};
+const C1=0.0100, C2=0.0105;        // ціна поділки окулярних шкал, мм/под.
+const A_MM=180;                    // відстань від тримача до лівої мітки, мм
+const WIRE_MM=1000;                // повна довжина дротини, мм (для візуалізації)
+const M0=0.5, STEP=0.5, MAXM=2.0;
+let S={};                          // поточна установка
+function newSetup(sel){
+  const keys=Object.keys(MATS), key=(sel&&MATS[sel])?sel:keys[Math.floor(Math.random()*keys.length)], m=MATS[key];
+  S={ key, known:!!(sel&&MATS[sel]), mat:m.n, ref:m.ref, E:m.E+rnd(-m.s,m.s), d:r1(rnd(m.dr[0],m.dr[1]),3), l0:r1(rnd(620,740),1), x1:r1(rnd(95,140),1),
+      dLoc:[0,1,2].map(()=>r1(rnd(-0.004,0.004),3)) };
+  S.dEdge=S.dLoc.map(x=>r1(rnd(8,92-(S.d+x)/C1),1));
+  S.x2=r1(S.x1+S.l0,1);
+  const eps2=4*MAXM*G/(PI*(S.d*1e-3)**2*S.E)*(A_MM+S.l0)/C2;      // найбільше зміщення правої мітки, под.
+  S.n2_0=r1(Math.min(97,eps2+8+rnd(0,3)),1);
+  S.n1_0=r1(rnd(55,75),1);
+}
+function eps(m,dmm){ return 4*m*G/(PI*(dmm*1e-3)**2*S.E); }       // відносне видовження
+function positions(m){                                              // істинні відліки, под.
+  const e=eps(m,S.d);
+  return { n1:S.n1_0 - e*A_MM/C1 + jit.a, n2:S.n2_0 - e*(A_MM+S.l0)/C2 + jit.b, e };
+}
+
+/* ===================== Стан досліду ===================== */
+let mTarget=0, mAnim=0, jit={a:0,b:0};
+let state;
+function resetState(){ state={ l0:null, dList:[], init:null, rows:[] }; }
+newSetup('random'); resetState();
+
+/* ===================== Вкладки ===================== */
+let curTab='exp';
+$$('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  curTab=b.dataset.tab;
+  $$('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  ['exp','log','calc','theory'].forEach(t=>$('#p-'+t).hidden=(t!==curTab));
+  if(curTab==='exp') resize3d();
+  if(curTab==='calc') renderCalc();
+  if(curTab==='log') renderLog();
+  drawAll();
+}));
+$$('.seg button').forEach(b=>b.addEventListener('click',()=>{
+  $$('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  ['ruler','diam','read'].forEach(k=>$('#i-'+k).hidden=(k!==b.dataset.inst));
+  drawAll();
+}));
+
+/* ===================== Окуляри: малювання ===================== */
+const eye={};   // стан кожного полотна: {lo,hi,cursor,input}
+function setupCanvas(cv){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const w=cv.clientWidth, h=cv.clientHeight;
+  if(!w||!h) return null;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c,w,h};
+}
+function fieldBg(c,w,h){
+  c.fillStyle='#0b0f0e'; c.fillRect(0,0,w,h);
+  const g=c.createRadialGradient(w/2,h/2,10,w/2,h/2,Math.max(w,h)*0.62);
+  g.addColorStop(0,'#f6edd2'); g.addColorStop(.7,'#d9cba2'); g.addColorStop(1,'#8a7d5a');
+  c.fillStyle=g; c.fillRect(6,6,w-12,h-12);
+}
+function scaleTicks(c,w,h,lo,hi,y,opts){
+  const px=v=>(v-lo)/(hi-lo)*w, step=opts.lab||5;
+  c.strokeStyle='#161a18'; c.fillStyle='#161a18'; c.lineWidth=1.2;
+  c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke();
+  c.font='500 11px "IBM Plex Mono",monospace'; c.textAlign='center';
+  const dec=opts.dec||0;
+  for(let v=Math.ceil(lo/ (opts.minor||1))*(opts.minor||1); v<=hi+1e-9; v+=(opts.minor||1)){
+    const major=Math.abs(v/step-Math.round(v/step))<1e-6, mid=Math.abs(v/(step/2)-Math.round(v/(step/2)))<1e-6;
+    const L=major?14:mid?9:5; const x=px(v);
+    c.beginPath(); c.moveTo(x,y); c.lineTo(x,y+L); c.stroke();
+    if(major) c.fillText(String(Math.round(v*10)/10),x,y+L+11);
+  }
+}
+function cursorLine(c,w,h,e,lo,hi){
+  if(e.cursor==null) return;
+  const x=(e.cursor-lo)/(hi-lo)*w;
+  c.strokeStyle='#d4380d'; c.lineWidth=1.4; c.setLineDash([5,3]);
+  c.beginPath(); c.moveTo(x,8); c.lineTo(x,h-8); c.stroke(); c.setLineDash([]);
+  c.fillStyle='#d4380d'; c.font='600 12px "IBM Plex Mono",monospace'; c.textAlign=x>w-60?'right':'left';
+  c.fillText(fmt(e.cursor,1),x+(x>w-60?-6:6),20);
+}
+function drawMark(id,pos,e){         // мітка на дротині, шкала внизу
+  const cv=$('#'+id), s=setupCanvas(cv); if(!s) return; const {c,w,h}=s;
+  const lo=Math.max(0,Math.min(70,Math.floor((pos-16)/5)*5)), hi=lo+32;
+  e.lo=lo; e.hi=hi; fieldBg(c,w,h);
+  const wy=h*0.40, wh=h*0.20;
+  const gr=c.createLinearGradient(0,wy-wh/2,0,wy+wh/2); const wc=WCOL[S.key]; gr.addColorStop(0,wc[0]); gr.addColorStop(.45,wc[1]); gr.addColorStop(1,wc[2]);
+  c.fillStyle=gr; c.fillRect(6,wy-wh/2,w-12,wh);
+  const x=(pos-lo)/(hi-lo)*w;
+  c.fillStyle='#14110d'; c.fillRect(x-1.6,wy-wh/2-14,3.2,wh+28);
+  scaleTicks(c,w,h,lo,hi,h*0.74,{lab:5,minor:1});
+  cursorLine(c,w,h,e,lo,hi);
+}
+function drawDiam(id,e){
+  const cv=$('#'+id), s=setupCanvas(cv); if(!s) return; const {c,w,h}=s;
+  const k=Math.min(2,state.dList.length), a=S.dEdge[k], dd=(S.d+S.dLoc[k])/C1, b=a+dd;
+  const lo=Math.floor(a-9), hi=Math.ceil(b+9); e.lo=lo; e.hi=hi; fieldBg(c,w,h);
+  const x1=(a-lo)/(hi-lo)*w, x2=(b-lo)/(hi-lo)*w;
+  const gr=c.createLinearGradient(x1,0,x2,0); const wc=WCOL[S.key]; gr.addColorStop(0,wc[2]); gr.addColorStop(.35,wc[1]); gr.addColorStop(.65,wc[0]); gr.addColorStop(1,wc[2]);
+  c.fillStyle=gr; c.fillRect(x1,6,x2-x1,h-12);
+  scaleTicks(c,w,h,lo,hi,h*0.74,{lab:(hi-lo)>45?10:5,minor:1});
+  cursorLine(c,w,h,e,lo,hi);
+}
+function drawRuler(id,x,e){
+  const cv=$('#'+id), s=setupCanvas(cv); if(!s) return; const {c,w,h}=s;
+  const lo=Math.floor(x-11), hi=lo+24; e.lo=lo; e.hi=hi; fieldBg(c,w,h);
+  c.fillStyle='#d7dad8'; c.fillRect(6,h*0.52,w-12,h*0.40);
+  c.strokeStyle='#161a18'; c.fillStyle='#161a18'; c.lineWidth=1.2; c.textAlign='center'; c.font='500 11px "IBM Plex Mono",monospace';
+  const y0=h*0.52;
+  for(let v=Math.ceil(lo*2)/2; v<=hi; v+=0.5){
+    const px=(v-lo)/(hi-lo)*w, int=Math.abs(v-Math.round(v))<1e-6, ten=int&&Math.round(v)%10===0, five=int&&Math.round(v)%5===0;
+    const L=ten?26:five?18:int?13:7; c.beginPath(); c.moveTo(px,y0); c.lineTo(px,y0+L); c.stroke();
+    if(ten||five) c.fillText(String(Math.round(v)),px,y0+L+11);
+  }
+  const px=(x-lo)/(hi-lo)*w;
+  c.fillStyle='#c58a52'; c.fillRect(6,h*0.22,w-12,h*0.08);
+  c.fillStyle='#14110d'; c.fillRect(px-1.4,h*0.14,2.8,h*0.24);
+  cursorLine(c,w,h,e,lo,hi);
+}
+function drawAll(){
+  if(curTab!=='exp') return;
+  const inst=$$('.seg button').find(b=>b.getAttribute('aria-pressed')==='true').dataset.inst;
+  if(inst==='ruler'){ drawRuler('cv-r1',S.x1,eye.r1); drawRuler('cv-r2',S.x2,eye.r2); }
+  if(inst==='diam'){ drawDiam('cv-d',eye.d); }
+  if(inst==='read'){ const p=positions(mAnim); drawMark('cv-m1',p.n1,eye.m1); drawMark('cv-m2',p.n2,eye.m2); }
+}
+/* курсор: клац/перетягування на полотні заповнює активне поле */
+function bindEye(id,key,inputs){
+  eye[key]={lo:0,hi:1,cursor:null,inputs,active:0};
+  const cv=$('#'+id);
+  const set=ev=>{
+    const e=eye[key], r=cv.getBoundingClientRect();
+    const v=e.lo+(ev.clientX-r.left)/r.width*(e.hi-e.lo);
+    e.cursor=Math.round(v*10)/10; const inp=$('#'+e.inputs[e.active]); inp.value=e.cursor.toFixed(1); updD(); drawAll();
+  };
+  let down=false;
+  cv.addEventListener('pointerdown',ev=>{down=true;cv.setPointerCapture(ev.pointerId);set(ev);});
+  cv.addEventListener('pointermove',ev=>{if(down)set(ev);});
+  cv.addEventListener('pointerup',ev=>{down=false; if(key==='d'&&eye.d.active===0){eye.d.active=1;markActive();}});
+  inputs.forEach((iid,i)=>{
+    $('#'+iid).addEventListener('focus',()=>{eye[key].active=i;markActive();});
+    $('#'+iid).addEventListener('input',()=>{const v=parseFloat($('#'+iid).value.replace(',','.')); eye[key].cursor=isFinite(v)?v:null; updD(); drawAll();});
+  });
+}
+function markActive(){ ['dL','dR'].forEach((id,i)=>$('#'+id).classList.toggle('active',eye.d.active===i)); }
+bindEye('cv-r1','r1',['r1']); bindEye('cv-r2','r2',['r2']);
+bindEye('cv-d','d',['dL','dR']); bindEye('cv-m1','m1',['n1in']); bindEye('cv-m2','m2',['n2in']);
+markActive();
+function updD(){ const a=parseFloat($('#dL').value),b=parseFloat($('#dR').value);
+  $('#dVal').textContent=(isFinite(a)&&isFinite(b)&&b>a)?'d = '+fmt((b-a)*C1,3)+' мм':'d = —'; }
+
+/* ===================== Запис вимірювань ===================== */
+const val=id=>{const v=parseFloat($('#'+id).value.replace(',','.')); return isFinite(v)?v:null;};
+function say(id,t,cls){const el=$('#'+id); el.textContent=t; el.className='msg '+(cls||'');}
+$('#recL0').addEventListener('click',()=>{
+  const a=val('r1'), b=val('r2');
+  if(a==null||b==null) return say('msgL0','Поставте курсор на обидві мітки.','warn');
+  if(Math.abs(a-S.x1)>1.0||Math.abs(b-S.x2)>1.0) return say('msgL0','Курсор стоїть не на мітці. Перевірте відліки.','err');
+  state.l0=r1(b-a,1); say('msgL0','l₀ = '+fmt(state.l0,1)+' мм записано.','ok'); renderAll();
+});
+$('#recD').addEventListener('click',()=>{
+  if(state.dList.length>=3) return say('msgD','Вже виміряно три місця.','warn');
+  const a=val('dL'), b=val('dR');
+  if(a==null||b==null||b<=a) return say('msgD','Задайте ліву й праву межі дротини.','warn');
+  const k=state.dList.length, ta=S.dEdge[k], tb=ta+(S.d+S.dLoc[k])/C1;
+  if(Math.abs(a-ta)>0.7||Math.abs(b-tb)>0.7) return say('msgD','Курсор стоїть не на межі зображення. Перевірте відліки.','err');
+  state.dList.push(r1((b-a)*C1,3)); say('msgD','d₍'+(k+1)+'₎ = '+fmt(state.dList[k],3)+' мм записано.','ok');
+  $('#dL').value=''; $('#dR').value=''; eye.d.cursor=null; eye.d.active=0; markActive(); updD(); renderAll();
+});
+const settled=()=>Math.abs(mAnim-mTarget)<0.002;
+$('#recN').addEventListener('click',()=>{
+  if(!settled()) return say('msgN','Зачекайте, дротина ще розтягується.','warn');
+  const a=val('n1in'), b=val('n2in');
+  if(a==null||b==null) return say('msgN','Поставте курсор на мітки в обох окулярах.','warn');
+  const p=positions(mAnim);
+  if(Math.abs(a-p.n1)>0.7||Math.abs(b-p.n2)>0.7) return say('msgN','Курсор стоїть не на мітці. Перевірте відліки.','err');
+  if(mTarget===0){ state.init={n1:a,n2:b}; say('msgN','Початкові відліки записано: '+fmt(a,1)+' і '+fmt(b,1)+' под.','ok'); renderAll(); return; }
+  if(!state.init) return say('msgN','Спочатку запишіть початкові відліки без додаткового вантажу.','warn');
+  if(state.l0==null||!state.dList.length) return say('msgN','Спочатку виміряйте l₀ та діаметр d.','warn');
+  if(state.rows.length>=6 && !state.rows.some(r=>r.m===mTarget)) return say('msgN','Максимум 6 рядків.','warn');
+  const idx=state.rows.findIndex(r=>r.m===mTarget), i=idx>=0?idx:state.rows.length;
+  const d=state.dList[Math.min(i,state.dList.length-1)];
+  const row={m:mTarget,l0:state.l0,d,n1k:a,n2k:b}; if(idx>=0) state.rows[idx]=row; else state.rows.push(row);
+  say('msgN','Рядок №'+(i+1)+' записано (m = '+fmt(mTarget,1)+' кг).','ok'); renderAll();
+});
+function rowCalc(r){
+  const n1=state.init.n1-r.n1k, n2=state.init.n2-r.n2k, l1=n1*C1, l2=n2*C2, dl=l2-l1;
+  const E=4*r.m*G*(r.l0*1e-3)/(PI*(r.d*1e-3)**2*(dl*1e-3));
+  return {n1,n2,l1,l2,dl,E};
+}
+
+/* ===================== Журнал / Обробка ===================== */
+function renderLog(){
+  const t=$('#t1a');
+  let h='<thead><tr><th>№</th><th>l₀, мм</th><th>m, кг</th><th>d, мм</th><th>n₁, под.</th><th>n₂, под.</th><th>Δl₁, мм</th><th>Δl₂, мм</th><th>Δl, мм</th></tr></thead><tbody>';
+  if(!state.rows.length||!state.init) h+='<tr class="empty"><td colspan="9">Записів ще немає. Виконайте вимірювання на вкладці «Дослід».</td></tr>';
+  else state.rows.forEach((r,i)=>{const c=rowCalc(r);
+    h+=`<tr><td>${i+1}</td><td class="num">${fmt(r.l0,1)}</td><td class="num">${fmt(r.m,1)}</td><td class="num">${fmt(r.d,3)}</td><td class="num">${fmt(c.n1,1)}</td><td class="num">${fmt(c.n2,1)}</td><td class="num">${fmt(c.l1,4)}</td><td class="num">${fmt(c.l2,4)}</td><td class="num">${fmt(c.dl,4)}</td></tr>`;});
+  t.innerHTML=h+'</tbody>';
+  const parts=[]; parts.push('C₁ = '+fmt(C1,4)+' мм/под., C₂ = '+fmt(C2,4)+' мм/под.');
+  if(state.l0!=null) parts.push('l₀ = '+fmt(state.l0,1)+' мм');
+  if(state.dList.length) parts.push('d (виміряно): '+state.dList.map(x=>fmt(x,3)).join('; ')+' мм');
+  if(state.init) parts.push('початкові відліки: n₁⁰ = '+fmt(state.init.n1,1)+', n₂⁰ = '+fmt(state.init.n2,1)+' под.');
+  $('#logCap').textContent=parts.join(' · ');
+}
+let confirmClear=false;
+$('#delLast').addEventListener('click',()=>{state.rows.pop();renderAll();});
+$('#clearLog').addEventListener('click',()=>{
+  if(!confirmClear){confirmClear=true;$('#clearLog').textContent='Підтвердити очищення';say('logMsg','Буде видалено всі записи, окрім дротини.','warn');setTimeout(()=>{confirmClear=false;$('#clearLog').textContent='Очистити журнал';say('logMsg','');},4000);return;}
+  confirmClear=false; $('#clearLog').textContent='Очистити журнал'; resetState(); say('logMsg','Журнал очищено.','ok'); renderAll();
+});
+function swapWire(sel){
+  newSetup(sel); resetState(); mTarget=0; mAnim=0; newJit();
+  eye.r1.cursor=eye.r2.cursor=eye.m1.cursor=eye.m2.cursor=eye.d.cursor=null; eye.d.active=0; markActive();
+  ['r1','r2','dL','dR','n1in','n2in'].forEach(i=>$('#'+i).value=''); updD();
+  say('msgL0',''); say('msgD',''); say('msgN',''); renderAll(); layout3d();
+}
+const hasData=()=>state.l0!=null||state.dList.length>0||!!state.init||state.rows.length>0;
+let confirmMat=false, matTimer=null;
+function applyMaterial(btn,msgId,okText){
+  const sel=$('#matSel').value, lbl=btn.dataset.label||btn.textContent;
+  if(!btn.dataset.label) btn.dataset.label=lbl;
+  if(hasData()&&!confirmMat){ confirmMat=true; btn.textContent='Підтвердити заміну'; say(msgId,'Журнал і вимірювання буде очищено.','warn');
+    clearTimeout(matTimer); matTimer=setTimeout(()=>{confirmMat=false;btn.textContent=lbl;say(msgId,'');},4000); return; }
+  clearTimeout(matTimer); confirmMat=false; btn.textContent=lbl; swapWire(sel);
+  say(msgId,okText+(S.known?' Матеріал: '+S.mat+'.':' Матеріал невідомий.'),'ok');
+}
+$('#applyMat').addEventListener('click',()=>applyMaterial($('#applyMat'),'matMsg','Дротину встановлено.'));
+$('#matSel').addEventListener('change',()=>{confirmMat=false;$('#applyMat').textContent='Встановити дротину';say('matMsg','');});
+$('#newWire').addEventListener('click',()=>applyMaterial($('#newWire'),'logMsg','Нову дротину встановлено.'));
+$('#copy1a').addEventListener('click',()=>{
+  const rows=[['№','l0, мм','m, кг','d, мм','n1','n2','dl1, мм','dl2, мм','dl, мм']];
+  state.rows.forEach((r,i)=>{const c=rowCalc(r);rows.push([i+1,fmt(r.l0,1),fmt(r.m,1),fmt(r.d,3),fmt(c.n1,1),fmt(c.n2,1),fmt(c.l1,4),fmt(c.l2,4),fmt(c.dl,4)]);});
+  const txt=rows.map(r=>r.join('\t')).join('\n');
+  const ok=()=>say('logMsg','Таблицю скопійовано.','ok');
+  try{ navigator.clipboard.writeText(txt).then(ok,()=>say('logMsg','Не вдалося скопіювати. Виділіть таблицю вручну.','err')); }catch(e){ say('logMsg','Не вдалося скопіювати. Виділіть таблицю вручну.','err'); }
+});
+
+function calcStats(){
+  if(!state.init||state.rows.length<2) return null;
+  const es=state.rows.map(r=>rowCalc(r).E), n=es.length, mean=es.reduce((a,b)=>a+b,0)/n;
+  const dev=es.map(e=>e-mean), s2=dev.map(x=>x*x), SE=Math.sqrt(s2.reduce((a,b)=>a+b,0)/(n*(n-1)));
+  const t=tCoef(n), dE=t*SE; return {es,n,mean,dev,s2,SE,t,dE,eps:dE/mean*100};
+}
+function renderCalc(){
+  const st=calcStats(), t=$('#t1b');
+  let h='<thead><tr><th>№</th><th>E<sub>i</sub>, ГПа</th><th>ΔE<sub>i</sub>, ГПа</th><th>ΔE<sub>i</sub>², ГПа²</th></tr></thead><tbody>';
+  if(!state.init||!state.rows.length) h+='<tr class="empty"><td colspan="4">Дані з’являться після вимірювань.</td></tr>';
+  else { const es=state.rows.map(r=>rowCalc(r).E), mean=es.reduce((a,b)=>a+b,0)/es.length;
+    es.forEach((e,i)=>{const dv=(e-mean)/1e9; h+=`<tr><td>${i+1}</td><td class="num">${fmt(e/1e9,1)}</td><td class="num">${state.rows.length>1?fmt(dv,2):'—'}</td><td class="num">${state.rows.length>1?fmt(dv*dv,3):'—'}</td></tr>`;}); }
+  t.innerHTML=h+'</tbody>';
+  const rs=$('#resStats');
+  if(!st){ rs.innerHTML='<p class="hint">Потрібно щонайменше два рядки в таблиці 1а.</p>'; $('#finalE').textContent='—'; $('#matHint').textContent=''; drawPlot(); return; }
+  const stat=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  rs.innerHTML=stat('Ē, ГПа',fmt(st.mean/1e9,1))+stat('S<sub>E</sub>, ГПа',fmt(st.SE/1e9,2))+stat('t<sub>α,n</sub> (α = 0,95)',fmt(st.t,2))+stat('ΔE, ГПа',fmt(st.dE/1e9,1))+stat('ε<sub>E</sub>, %',fmt(st.eps,1));
+  const dE=sig(st.dE/1e9,1), dec=Math.max(0,-Math.floor(Math.log10(dE))), mean=r1(st.mean/1e9,dec);
+  $('#finalE').textContent='E = ('+fmt(mean,dec)+' ± '+fmt(dE,dec)+') ГПа,  ε = '+fmt(st.eps,1)+' %';
+  const ref=[['сталь',190,210],['мідь',110,130],['латунь',90,110],['алюміній',68,72]];
+  const m=st.mean/1e9, near=ref.reduce((a,b)=>Math.abs(m-(a[1]+a[2])/2)<Math.abs(m-(b[1]+b[2])/2)?a:b);
+  let mh='Найближчий за таблицею матеріал: '+near[0]+' ('+near[1]+'–'+near[2]+' ГПа).';
+  if(S.known) mh+=' Дротина: '+S.mat+'. Результат '+((m>=S.ref[0]&&m<=S.ref[1])?'потрапляє в':'виходить за')+' діапазон табличних значень '+S.ref[0]+'–'+S.ref[1]+' ГПа.';
+  $('#matHint').textContent=mh;
+  drawPlot();
+}
+function drawPlot(){
+  const cv=$('#plot'); if(curTab!=='calc') return; const s=setupCanvas(cv); if(!s) return; const {c,w,h}=s;
+  c.clearRect(0,0,w,h); const st=calcStats();
+  const fg=css('--fg'), mu=css('--muted'), ac=css('--accent'), gr=css('--plot-grid');
+  const pad={l:56,r:16,t:14,b:42}, pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
+  const pts=state.init?state.rows.map(r=>{const q=rowCalc(r); const S_=PI*(r.d*1e-3)**2/4; return {x:q.dl/r.l0*1e4, y:r.m*G/S_/1e6};}):[];
+  const xm=Math.max(1,...pts.map(p=>p.x))*1.15, ym=Math.max(1,...pts.map(p=>p.y))*1.15;
+  const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v))); const f=v/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p;};
+  const X=nice(xm), Y=nice(ym), px=v=>pad.l+v/X*pw, py=v=>pad.t+ph-v/Y*ph;
+  c.font='12px "IBM Plex Mono",monospace'; c.lineWidth=1;
+  for(let i=0;i<=5;i++){ const yv=Y*i/5, xv=X*i/5;
+    c.strokeStyle=gr; c.beginPath(); c.moveTo(pad.l,py(yv)); c.lineTo(pad.l+pw,py(yv)); c.stroke();
+    c.beginPath(); c.moveTo(px(xv),pad.t); c.lineTo(px(xv),pad.t+ph); c.stroke();
+    c.fillStyle=mu; c.textAlign='right'; c.fillText(String(Math.round(yv*10)/10),pad.l-6,py(yv)+4);
+    c.textAlign='center'; c.fillText(String(Math.round(xv*100)/100),px(xv),pad.t+ph+16); }
+  c.strokeStyle=fg; c.beginPath(); c.moveTo(pad.l,pad.t); c.lineTo(pad.l,pad.t+ph); c.lineTo(pad.l+pw,pad.t+ph); c.stroke();
+  c.fillStyle=mu; c.textAlign='center'; c.fillText('ε, ×10⁻⁴',pad.l+pw/2,h-6);
+  c.save(); c.translate(12,pad.t+ph/2); c.rotate(-Math.PI/2); c.fillText('σ, МПа',0,0); c.restore();
+  if(st){ const slope=st.mean/1e6/1e4; // МПа на ×10⁻⁴
+    const xe=Math.min(X,Y/slope); c.strokeStyle=ac; c.lineWidth=2; c.beginPath(); c.moveTo(px(0),py(0)); c.lineTo(px(xe),py(slope*xe)); c.stroke(); }
+  pts.forEach(p=>{c.fillStyle=ac; c.strokeStyle=css('--surface'); c.lineWidth=2; c.beginPath(); c.arc(px(p.x),py(p.y),5,0,7); c.fill(); c.stroke();});
+  if(!pts.length){c.fillStyle=mu;c.textAlign='center';c.fillText('Немає даних',pad.l+pw/2,pad.t+ph/2);}
+}
+
+/* ===================== Хід роботи, навантаження, панель ===================== */
+function renderSteps(){
+  const done=[state.l0!=null, state.dList.length>=3, !!state.init, state.rows.length>=1, state.rows.length>=2, state.rows.length>=3, !!calcStats()];
+  const txt=['Виміряти l₀ лінійкою','Виміряти діаметр d у трьох місцях','Зняти початкові відліки n₁⁰, n₂⁰','Додати вантаж і записати відліки (1)','Збільшити вантаж, відліки (2)','Збільшити вантаж, відліки (3)','Переглянути обробку результатів'];
+  let first=done.indexOf(false);
+  $('#steps').innerHTML=txt.map((t,i)=>`<li class="${done[i]?'done':i===first?'now':''}"><span class="dot"></span><span>${t}</span></li>`).join('');
+}
+function renderLoad(){
+  $('#discs').innerHTML=[0,1,2,3].map(i=>`<div class="disc ${mTarget>=(i+1)*STEP-1e-9?'on':''}"></div>`).join('');
+  $('#mMinus').disabled=mTarget<=0; $('#mPlus').disabled=mTarget>=MAXM-1e-9;
+  say('loadMsg',mTarget===0?'Додаткового вантажу немає (діє лише початковий).':'Додатковий вантаж m = '+fmt(mTarget,1)+' кг, F = '+fmt(mTarget*G,2)+' Н.');
+  $('#readout').innerHTML=`<span>Навантаження m: <b>${fmt(mTarget,1)} кг</b></span><span>Сила F = mg: <b>${fmt(mTarget*G,2)} Н</b></span><span>Ціна поділки: <b>C₁ = ${fmt(C1,4)}, C₂ = ${fmt(C2,4)} мм</b></span>`;
+}
+function setLoad(m){ mTarget=Math.max(0,Math.min(MAXM,r1(m,2))); newJit(); renderLoad(); }
+function newJit(){ jit={a:rnd(-0.06,0.06),b:rnd(-0.06,0.06)}; }
+$('#mPlus').addEventListener('click',()=>setLoad(mTarget+STEP));
+$('#mMinus').addEventListener('click',()=>setLoad(mTarget-STEP));
+$('#mZero').addEventListener('click',()=>setLoad(0));
+function renderMat(){
+  $('#matInfo').innerHTML=S.known?'<span>Матеріал: <b>'+S.mat+'</b></span><span>Табличне E: <b>'+S.ref[0]+'–'+S.ref[1]+' ГПа</b></span>':'<span>Матеріал: <b>невідомий</b>. Визначте його за значенням E.</span>';
+}
+function renderAll(){ renderMat(); renderSteps(); renderLoad(); renderLog(); if(curTab==='calc') renderCalc(); $('#dPlace').textContent=state.dList.length>=3?'Діаметр виміряно в трьох місцях':'Місце '+(state.dList.length+1)+' з 3'; $('#c1').textContent=fmt(C1,4); $('#c2').textContent=fmt(C2,4); drawAll(); }
+
+/* ===================== 3D-сцена (Three.js) ===================== */
+let renderer,scene,camera,T={};
+const view={th:0.55,ph:1.2,r:150,tx:0,ty:8,tz:0}, goal={...view};
+const VIEWS={all:{th:0.5,ph:1.2,r:150,tx:4,ty:8,tz:0},m4:{th:0.45,ph:1.3,r:52,tx:-32,ty:22,tz:0},m5:{th:0.45,ph:1.3,r:52,tx:18,ty:22,tz:0},load:{th:0.9,ph:1.4,r:70,tx:62,ty:-6,tz:0}};
+const tagsEl=[];
+const K_VIS=60;                      // умовне збільшення зміщень у сцені
+let exag=true, showTags=true;
+$('#tagsBtn').addEventListener('click',()=>{showTags=!showTags;$('#tagsBtn').setAttribute('aria-pressed',String(showTags));});
+const XH=-50, YW=12, XP=64, YP=8, XD=68, YHANG0=-6;   // тримач, висота дротини, шків, лінія підвісу
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rng=mulberry(11);
+let MAT={}, maxAniso=1;
+function canvasTex(w,h,draw,repeat){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.anisotropy=maxAniso;
+  if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);}
+  return t;
+}
+function mk(geo,mat,parent,x,y,z,o){
+  const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); o=o||{};
+  if(o.rot) m.rotation.set(o.rot[0],o.rot[1],o.rot[2]);
+  m.castShadow=o.cast!==false; m.receiveShadow=o.recv!==false; parent.add(m); return m;
+}
+const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const cy=(rt,rb,h,s)=>new THREE.CylinderGeometry(rt,rb,h,s||32);
+const cyX=(r,len,s)=>{const g=new THREE.CylinderGeometry(r,r,len,s||32);g.rotateZ(Math.PI/2);return g;};
+const cyZ=(r,len,s)=>{const g=new THREE.CylinderGeometry(r,r,len,s||32);g.rotateX(Math.PI/2);return g;};
+
+function buildRoom(){
+  // м’яке студійне оточення, щоб метал мав що відбивати (як у моделі гіроскопа)
+  const es=new THREE.Scene(), sg=new THREE.SphereGeometry(200,32,16), pos=sg.attributes.position, cols=[];
+  for(let i=0;i<pos.count;i++){const y=pos.getY(i)/200; const c=new THREE.Color().setHSL(0.09,0.08,0.30+0.30*(y*0.5+0.5)); cols.push(c.r,c.g,c.b);}
+  sg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  const soft=(w,h,p,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k,k*0.96),side:THREE.DoubleSide}));m.position.set(p[0],p[1],p[2]);m.lookAt(0,0,0);es.add(m);};
+  soft(120,70,[-90,80,70],5); soft(70,100,[110,40,40],3); soft(160,40,[0,150,-20],3.4); soft(60,60,[0,40,-150],2);
+  const pm=new THREE.PMREMGenerator(renderer); scene.environment=pm.fromScene(es,0.03).texture; pm.dispose();
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8f7658,0.55));
+  const key=new THREE.DirectionalLight(0xfff6e8,0.95); key.position.set(-70,130,95); key.castShadow=true;
+  key.shadow.mapSize.set(2048,2048); const sc=key.shadow.camera; sc.left=-100;sc.right=100;sc.top=75;sc.bottom=-75;sc.near=20;sc.far=420;
+  key.shadow.bias=-0.0005; key.shadow.normalBias=0.25; scene.add(key);
+  const fill=new THREE.DirectionalLight(0xdfe8ff,0.25); fill.position.set(90,50,60); scene.add(fill);
+  // дерев’яна стільниця
+  const woodTex=canvasTex(1024,512,(x,w,h)=>{
+    const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#c18649');g.addColorStop(.5,'#b47a3e');g.addColorStop(1,'#c08748'); x.fillStyle=g;x.fillRect(0,0,w,h);
+    for(let i=0;i<280;i++){const y=rng()*h,a=rng()*0.18+0.04,amp=rng()*3,n=1+Math.floor(rng()*2),ph=rng()*6;
+      x.strokeStyle=rng()<0.5?'rgba(88,44,14,'+a+')':'rgba(238,190,125,'+a+')'; x.lineWidth=rng()*2.2+0.3; x.beginPath();
+      for(let k=0;k<=16;k++){const yy=y+amp*Math.sin(k/16*Math.PI*2*n+ph); if(k===0)x.moveTo(0,yy); else x.lineTo(k*w/16,yy);} x.stroke();}
+  },[2,1.2]);
+  const wood=new THREE.MeshStandardMaterial({map:woodTex,roughness:0.5,metalness:0});
+  mk(bx(138,4,66),wood,scene,-9,-2,0);                                          // стільниця
+  [[-72,-29],[-72,29],[54,-29],[54,29]].forEach(p=>mk(bx(4,66,4),wood,scene,p[0],-37,p[1]));
+  mk(bx(130,3,2),wood,scene,-9,-8,-29); mk(bx(130,3,2),wood,scene,-9,-8,29);
+  // стіна й підлога
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(700,300),new THREE.MeshStandardMaterial({color:0xe2ded5,roughness:1,metalness:0}));
+  wall.position.set(0,80,-36); wall.receiveShadow=true; scene.add(wall);
+  const floorTex=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#6d7a73';x.fillRect(0,0,w,h); for(let i=0;i<8;i++){x.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.06)';x.fillRect(i*64,0,64,h);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(i*64,0,2,h);}},[10,6]);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(700,420),new THREE.MeshStandardMaterial({map:floorTex,roughness:0.85}));
+  floor.rotation.x=-Math.PI/2; floor.position.set(0,-70,70); floor.receiveShadow=true; scene.add(floor);
+  mk(bx(700,6,1),new THREE.MeshStandardMaterial({color:0xcfcabd,roughness:0.9}),scene,0,-67,-35.4,{cast:false});   // плінтус
+  // розетка 220 В
+  const g=new THREE.Group(); g.position.set(-60,24,-35.4); scene.add(g);
+  const ivory=new THREE.MeshStandardMaterial({color:0xece6d3,roughness:0.45}), inner=new THREE.MeshStandardMaterial({color:0xf3efe0,roughness:0.4});
+  mk(bx(8.2,14.5,0.9),ivory,g,0,0,0);
+  [-3.1,3.1].forEach(yy=>{mk(cyZ(2.4,0.5,32),inner,g,0,yy,0.6); mk(cyZ(1.8,0.2,32),new THREE.MeshStandardMaterial({color:0x2a2724,roughness:0.8}),g,0,yy,0.86);});
+  const lab=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#f7f7f4';x.fillRect(0,0,w,h);x.strokeStyle='#999';x.lineWidth=3;x.strokeRect(2,2,w-4,h-4);x.fillStyle='#111';x.font='600 70px "IBM Plex Mono",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('220 В',w/2,h/2+4);});
+  const lp=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.3),new THREE.MeshBasicMaterial({map:lab})); lp.position.set(0,5.4,0.47); g.add(lp);
+}
+
+/* вимірювальний мікроскоп на штативі; початок координат групи: вісь об’єктива над міткою, поверхня столу y = 0 */
+function buildScope(){
+  const g=new THREE.Group(), M=MAT;
+  // важка литу основа з гумовими ніжками
+  mk(bx(15,1.6,12),M.paintDk,g,0,0.8,-14); mk(bx(13,1.2,10),M.paint,g,0,2.2,-14);
+  [[-6,-9.5],[6,-9.5],[-6,-18.5],[6,-18.5]].forEach(p=>mk(cy(1,1.2,0.5,16),M.rubber,g,p[0],-0.25,p[1],{cast:false}));
+  mk(cy(1.9,2.4,2,32),M.paint,g,0,3.6,-14);
+  mk(cy(0.8,0.8,40,24),M.chrome,g,0,23,-14);                      // колонка
+  // муфта з гвинтом
+  mk(bx(3.4,3.4,3.4),M.paint,g,0,29,-14); mk(cyX(0.45,3.2,16),M.alu,g,2.9,29,-14); mk(cyX(1.1,1.2,20),M.black,g,4.9,29,-14);
+  mk(cyZ(0.55,10.6,16),M.chrome,g,0,29,-8.6);                     // горизонтальний кронштейн
+  // кремальєра з ручками грубого й точного наведення
+  mk(bx(4.4,10.5,4.6),M.paint,g,0,27,-3.4);
+  mk(bx(1.2,10,0.5),M.chrome,g,0,27,-0.9);                        // направляюча
+  [-1,1].forEach(s=>{
+    mk(cyX(2.0,1.4,40),M.black,g,s*3.4,24.5,-3.4); mk(cyX(2.1,0.25,40),M.alu,g,s*4.2,24.5,-3.4);
+    mk(cyX(1.2,1.3,32),M.black,g,s*5.0,24.5,-3.4); mk(cyX(1.25,0.25,32),M.alu,g,s*5.75,24.5,-3.4);
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2; mk(bx(1.5,0.22,0.35),M.alu,g,s*3.4,24.5+Math.sin(a)*2.02,-3.4+Math.cos(a)*2.02,{rot:[a,0,0],cast:false});}
+  });
+  // корпус мікроскопа
+  mk(bx(2.4,9,2.4),M.paint,g,0,26,-1.7);
+  mk(cy(1.95,1.95,14,48),M.paintDk,g,0,25,0);
+  [18.4,24,31.6].forEach(y=>mk(cy(2.02,2.02,0.55,48),M.chrome,g,0,y,0));
+  // револьвер і об’єктив із гравіюванням
+  mk(cy(2.15,2.4,1.5,40),M.chrome,g,0,17.4,0);
+  const objTex=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#1b1d1e';x.fillRect(0,0,w,h);x.fillStyle='#d8c46a';x.fillRect(0,h*0.12,w,5);x.fillRect(0,h*0.84,w,5);x.fillStyle='#e8e8e2';x.font='600 46px "IBM Plex Mono",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('10×/0,25',w/2,h/2+2);});
+  mk(new THREE.CylinderGeometry(1.35,0.95,3.4,40),new THREE.MeshStandardMaterial({map:objTex,roughness:0.4,metalness:0.6}),g,0,15,0,{rot:[0,Math.PI,0]});
+  mk(cy(0.75,0.75,0.5,28),M.chrome,g,0,13.2,0); mk(cy(0.5,0.5,0.15,24),M.glass,g,0,12.97,0,{cast:false});
+  mk(new THREE.TorusGeometry(1.6,0.22,10,36),M.led,g,0,14.1,0,{rot:[Math.PI/2,0,0],cast:false});   // світлодіодна підсвітка
+  // голівка й нахилений окуляр
+  mk(bx(4.2,3.6,4.2),M.black,g,0,33.8,0);
+  mk(cyX(1.6,1.0,32),M.alu,g,2.6,33.8,0); mk(cyX(1.1,0.9,32),M.black,g,3.5,33.8,0);        // барабан мікрометра
+  const ep=new THREE.Group(); ep.position.set(0,34.8,0.6); ep.rotation.x=Math.PI/4; g.add(ep);
+  mk(cy(1.45,1.7,3,32),M.black,ep,0,1.5,0); mk(cy(1.3,1.3,5,32),M.black,ep,0,5,0);
+  mk(cy(1.55,1.55,0.8,32),M.chrome,ep,0,6.3,0);                                             // діоптрійне кільце
+  mk(cy(1.75,1.45,1.6,32),M.rubber,ep,0,7.5,0); mk(new THREE.TorusGeometry(1.75,0.2,10,32),M.rubber,ep,0,8.3,0,{rot:[Math.PI/2,0,0]});
+  mk(cy(1.0,1.0,0.1,24),M.glass,ep,0,8.05,0,{cast:false});
+  return g;
+}
+
+function init3d(){
+  const host=$('#scene');
+  if(!window.THREE){ host.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;pointer-events:none" class="hint">Не вдалося завантажити 3D-бібліотеку. Вимірювання через окуляри працюють і без сцени.</p>'); loop(); return; }
+  try{ renderer=new THREE.WebGLRenderer({antialias:true}); }
+  catch(err){ host.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;pointer-events:none" class="hint">Браузер не зміг запустити WebGL. Вимірювання через окуляри працюють і без сцени.</p>'); renderer=null; loop(); return; }
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  maxAniso=renderer.capabilities.getMaxAnisotropy();
+  host.insertBefore(renderer.domElement,host.firstChild);
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0xd9d5cc); camera=new THREE.PerspectiveCamera(32,1,2,1400);
+  const hammer=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const v=90+Math.floor(rng()*90);x.fillStyle='rgba('+v+','+v+','+v+',0.35)';x.beginPath();x.arc(rng()*w,rng()*h,rng()*2.2+0.4,0,6.28);x.fill();}},[4,4]);
+  const S_=(c,r,m,extra)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},extra||{}));
+  MAT={
+    paint:S_(0x69737b,.62,.15,{bumpMap:hammer,bumpScale:.5}), paintLt:S_(0x8b9398,.6,.2,{bumpMap:hammer,bumpScale:.3}), paintDk:S_(0x3f474d,.6,.15,{bumpMap:hammer,bumpScale:.4}),
+    black:S_(0x151617,.5,.1), rubber:S_(0x1b1b1b,.92,0), alu:S_(0xc6cacd,.32,.85), chrome:S_(0xe2e5e7,.16,1), steel:S_(0xa8aca8,.38,.9),
+    brass:S_(0xc9a24a,.35,.85), copper:S_(0xc4743d,.35,.8), mark:S_(0xf2d233,.5,0), white:S_(0xf1efe6,.5,0),
+    glass:new THREE.MeshStandardMaterial({color:0x223344,roughness:0.05,metalness:0.2}),
+    led:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0.9,roughness:0.4})};
+  MAT.wire={steel:S_(0xb5bbbe,.35,.9),copper:MAT.copper,brass:MAT.brass,alu:S_(0xe0e4e6,.3,.9)};
+  buildRoom();
+  // профіль-ложе під дротиною
+  mk(bx(110,2.4,10),MAT.paintLt,scene,-2,1.2,0); mk(bx(110,0.6,7),MAT.alu,scene,-2,2.7,0);
+  // лінійка вздовж дротини (1000 мм, нуль зсунуто так, щоб збігалося з x₁ і x₂)
+  const rt=canvasTex(4096,64,(x,w,h)=>{x.fillStyle='#d9dcdd';x.fillRect(0,0,w,h);x.fillStyle='#161a1c';x.strokeStyle='#161a1c';
+    x.font='600 20px "IBM Plex Mono",monospace';x.textAlign='center';
+    for(let mm=0;mm<=1000;mm++){const px=mm/1000*w, ten=mm%10===0, five=mm%5===0; x.lineWidth=ten?2.4:1.4; x.beginPath(); x.moveTo(px,0); x.lineTo(px,ten?26:five?18:11); x.stroke();
+      if(mm%50===0&&mm>0&&mm<1000) x.fillText(String(mm/10),px,52);}
+  });
+  T.ruler=mk(bx(100,0.5,3.4),[MAT.alu,MAT.alu,new THREE.MeshStandardMaterial({map:rt,roughness:0.35,metalness:0.6}),MAT.alu,MAT.alu,MAT.alu],scene,0,3.3,6.4);
+  // тримач (2): стійка з затискачем і баранцем
+  T.holder=new THREE.Group(); T.holder.position.set(XH,0,0); scene.add(T.holder);
+  mk(bx(8,2,12),MAT.paint,T.holder,-1,1,0); mk(bx(4,12,6),MAT.paint,T.holder,-1.5,8,-1.5);
+  mk(bx(3.4,3.2,5),MAT.steel,T.holder,0,12,0); mk(cy(0.5,0.5,3,16),MAT.chrome,T.holder,0,14.4,0); mk(cy(1.5,1.5,1.1,24),MAT.alu,T.holder,0,16.5,0);
+  mk(cyZ(0.55,2,16),MAT.chrome,T.holder,0,12,2.8);
+  // шків (жолобчастий) на кронштейні, закріпленому струбциною на краю стільниці
+  mk(bx(8,8,6),MAT.paint,scene,57,4,-3.2); mk(bx(12,12,1.5),MAT.paintLt,scene,62,6,-2.5); mk(cyZ(0.8,4,16),MAT.chrome,scene,XP,YP,-1.2);
+  mk(bx(8,1.6,8),MAT.paintDk,scene,57,-4.2,-3.2);
+  const prof=[[0,-1.2],[3.4,-1.2],[3.9,-0.9],[4.1,-0.3],[3.6,0],[4.1,0.3],[3.9,0.9],[3.4,1.2],[0,1.2]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const lg=new THREE.LatheGeometry(prof,48); lg.rotateX(Math.PI/2); T.pulley=mk(lg,MAT.alu,scene,XP,YP,0);
+  // дротина
+  T.wire=mk(cy(0.12,0.12,1,8),MAT.copper,scene,0,0,0,{rot:[0,0,Math.PI/2]});
+  T.wireDown=mk(cy(0.1,0.1,1,8),MAT.copper,scene,0,0,0);
+  // мітки (3): жовті манжети
+  T.markL=mk(cy(0.5,0.5,0.9,24),MAT.mark,scene,0,0,0,{rot:[0,0,Math.PI/2]}); T.markR=mk(cy(0.5,0.5,0.9,24),MAT.mark,scene,0,0,0,{rot:[0,0,Math.PI/2]});
+  // мікроскопи (4, 5)
+  T.mic=[buildScope(),buildScope()]; T.mic.forEach(m=>scene.add(m));
+  // підвіс: початковий вантаж (1) і розрізні диски
+  T.hang=new THREE.Group(); scene.add(T.hang);
+  mk(new THREE.TorusGeometry(0.7,0.15,8,20),MAT.steel,T.hang,0,0.9,0,{rot:[0,0,0]});
+  mk(cy(0.25,0.25,10,10),MAT.steel,T.hang,0,-4.5,0);
+  const w0=mk(cy(2.4,2.4,2.8,32),MAT.brass,T.hang,0,-10.5,0);
+  mk(cy(1.2,1.2,1.2,6),MAT.brass,T.hang,0,-8.4,0);
+  const dTex=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#8f9a9d';x.fillRect(0,0,w,h);x.fillStyle='#161a1c';x.font='600 54px "IBM Plex Mono",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('500 г',w/2,h/2+2);});
+  const dMat=[new THREE.MeshStandardMaterial({map:dTex,roughness:0.4,metalness:0.7}),MAT.steel,MAT.steel];
+  T.discs=[0,1,2,3].map(i=>{const gr=new THREE.Group(); const d=new THREE.Mesh(cy(5,5,2.2,48),dMat); d.castShadow=d.receiveShadow=true; gr.add(d);
+    mk(bx(5,0.12,1.1),MAT.black,gr,2.5,1.12,0,{cast:false}); gr.position.y=-14.4-i*2.3; gr.visible=false; T.hang.add(gr); return gr;});
+  // підписи деталей (номери за рис. 28 практикуму); [текст, об’єкт, зсув у сцені, зсув плашки в пікселях]
+  [['Початковий вантаж (1)',T.hang,[0,-10.5,0],0],['Тримач (2)',T.holder,[0,17,0],0],['Мітка (3)',null,[0,0,0],-16],['Мітка (3)',null,[0,0,0],-16],
+   ['Мікроскоп (4)',T.mic[0],[0,38,0],0],['Мікроскоп (5)',T.mic[1],[0,38,0],0],['Дротина',T.wire,[-49,0,0],-16],['Лінійка',T.ruler,[-34,0.3,0],10],['Шків',T.pulley,[0,4,0],-6],['Диски на підвісі',T.hang,[0,-20,0],0]].forEach(a=>{
+    const e=document.createElement('div');e.className='lab';e.innerHTML='<span class="dot"></span><span class="txt"></span>';
+    const tx=e.querySelector('.txt'); tx.textContent=a[0]; tx.style.transform='translateY('+a[3]+'px)'; host.appendChild(e); tagsEl.push({el:e,obj:a[1],off:a[2]}); });
+  tagsEl[2].obj=T.markL; tagsEl[3].obj=T.markR;
+  layout3d(); resize3d();
+  const cv=renderer.domElement; let pinch=null; const pts=new Map();
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,btn:e.button});});
+  cv.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)) return; const prev=pts.get(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY,btn:prev.btn});
+    if(prev.btn===2||prev.btn===1){                        // права (або середня) кнопка: зсув моделі в площині екрана
+      const k=2*goal.r*Math.tan(camera.fov*Math.PI/360)/cv.clientHeight, dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+      const rx=Math.cos(goal.th), rz=-Math.sin(goal.th), ux=-Math.cos(goal.ph)*Math.sin(goal.th), uy=Math.sin(goal.ph), uz=-Math.cos(goal.ph)*Math.cos(goal.th);
+      goal.tx=Math.max(-120,Math.min(120,goal.tx-rx*dx*k+ux*dy*k)); goal.ty=Math.max(-60,Math.min(80,goal.ty+uy*dy*k)); goal.tz=Math.max(-60,Math.min(60,goal.tz-rz*dx*k+uz*dy*k)); return; }
+    if(pts.size===2){ const [a,b]=[...pts.values()]; const dist=Math.hypot(a.x-b.x,a.y-b.y); if(pinch){goal.r=Math.max(25,Math.min(300,goal.r*pinch/dist));} pinch=dist; return; }
+    goal.th-=(e.clientX-prev.x)*0.006; goal.ph=Math.max(0.15,Math.min(1.5,goal.ph-(e.clientY-prev.y)*0.006));
+  });
+  const up=e=>{pts.delete(e.pointerId); if(pts.size<2) pinch=null;};
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault(); goal.r=Math.max(25,Math.min(300,goal.r*(1+Math.sign(e.deltaY)*0.08)));},{passive:false});
+  $$('[data-view]').forEach(b=>b.addEventListener('click',()=>Object.assign(goal,VIEWS[b.dataset.view])));
+  $('#exag').addEventListener('click',()=>{exag=!exag;$('#exag').setAttribute('aria-pressed',String(exag));$('#exag').textContent=exag?'Зміщення ×60':'Зміщення ×1';updateScene();});
+  Object.assign(goal,VIEWS.all); Object.assign(view,VIEWS.all);
+  loop();
+}
+function layout3d(){                      // положення міток і лінійки залежить від параметрів дротини
+  if(!renderer) return;
+  T.wire.material=T.wireDown.material=MAT.wire[S.key];
+  T.xl=XH+A_MM/10; T.xr=T.xl+S.l0/10;
+  T.mic[0].position.set(T.xl,0,0); T.mic[1].position.set(T.xr,0,0);
+  T.ruler.position.x=T.xl-S.x1/10+50;
+  updateScene();
+}
+function updateScene(){
+  if(!renderer) return;
+  const k=exag?K_VIS:1, e=eps(mAnim,S.d);
+  const dxL=e*A_MM*k/10, dxR=e*(A_MM+S.l0)*k/10, drop=e*WIRE_MM*k/10;
+  T.wire.scale.y=XP-XH; T.wire.position.set((XH+XP)/2,YW,0);
+  T.markL.position.set(T.xl+dxL,YW,0); T.markR.position.set(T.xr+dxR,YW,0);
+  T.hang.position.set(XD,YHANG0-drop,0);
+  const top=YP, bot=YHANG0-drop;
+  T.wireDown.scale.y=top-bot; T.wireDown.position.set(XD,(top+bot)/2,0);
+  T.discs.forEach((d,i)=>d.visible=(i<Math.ceil(mAnim/STEP-1e-6)));
+  T.pulley.rotation.z=-(e*WIRE_MM*k/10)/4;
+}
+function resize3d(){
+  if(!renderer) return; const h=$('#scene'); const w=h.clientWidth, hh=h.clientHeight; if(!w||!hh) return;
+  renderer.setSize(w,hh,false); camera.aspect=w/hh; camera.updateProjectionMatrix();
+}
+const tmpV=()=>new THREE.Vector3();
+function loop(){
+  requestAnimationFrame(loop);
+  if(Math.abs(mAnim-mTarget)>0.0005){ mAnim+=(mTarget-mAnim)*0.08; if(Math.abs(mAnim-mTarget)<0.002) mAnim=mTarget; updateScene(); if(curTab==='exp') drawAll(); }
+  if(curTab!=='exp'||!renderer) return;
+  ['th','ph','r','tx','ty','tz'].forEach(k=>view[k]+=(goal[k]-view[k])*0.12);
+  camera.position.set(view.tx+view.r*Math.sin(view.ph)*Math.sin(view.th), view.ty+view.r*Math.cos(view.ph), view.tz+view.r*Math.sin(view.ph)*Math.cos(view.th));
+  camera.lookAt(view.tx,view.ty,view.tz);
+  renderer.render(scene,camera);
+  const w=renderer.domElement.clientWidth,hh=renderer.domElement.clientHeight, v=tmpV();
+  tagsEl.forEach(t=>{ t.obj.getWorldPosition(v); v.x+=t.off[0]; v.y+=t.off[1]; v.z+=t.off[2]; v.project(camera);
+    t.el.style.display=(v.z<1&&showTags)?'':'none'; t.el.style.left=((v.x+1)/2*w)+'px'; t.el.style.top=((1-v.y)/2*hh)+'px'; });
+}
+window.addEventListener('resize',()=>{resize3d();drawAll();drawPlot();});
+if('ResizeObserver' in window){ new ResizeObserver(()=>{drawAll();}).observe(document.body); }
+const mqDark=window.matchMedia('(prefers-color-scheme: dark)'); mqDark.addEventListener&&mqDark.addEventListener('change',()=>{drawAll();drawPlot();});
+new MutationObserver(()=>{drawAll();drawPlot();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+newJit(); renderAll(); init3d(); setTimeout(drawAll,60);
+})();
+</script>
+
+</body></html>
