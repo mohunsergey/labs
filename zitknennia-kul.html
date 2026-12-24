@@ -1,0 +1,1359 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 0;padding:7px 14px;background:#1A2225;color:#fff;border:1px solid #6b7b80;border-radius:6px;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,Arial,sans-serif;text-decoration:none">← На головну</a>
+
+<title>Зіткнення куль</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: 3D stage on the left, instrument + measurement column on the right; stacked on phones. */
+:root {
+  --bg: #e4e9eb;
+  --surface: #f5f7f8;
+  --surface-2: #e9eef0;
+  --ink: #162025;
+  --muted: #55646b;
+  --line: #c4ced3;
+  --accent: #c6362b;
+  --accent-ink: #ffffff; --tab: #d4601f; --tab-on: #0b1418; --logo-bg: transparent;
+  --ok: #2b7a58;
+  --warn: #9a6200;
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10171a; --surface: #192226; --surface-2: #223035;
+    --ink: #e3eaec; --muted: #92a2a9; --line: #2d3b41;
+    --accent: #ee5a4a; --accent-ink: #1a0a08; --tab: #e8793f; --tab-on: #ffffff; --logo-bg: #eef2f3; --ok: #52c08f; --warn: #e0a640;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10171a; --surface: #192226; --surface-2: #223035;
+  --ink: #e3eaec; --muted: #92a2a9; --line: #2d3b41;
+  --accent: #ee5a4a; --accent-ink: #1a0a08; --tab: #e8793f; --tab-on: #ffffff; --logo-bg: #eef2f3; --ok: #52c08f; --warn: #e0a640;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding-block: 14px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+header.top .ttl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; min-width: 0; }
+.logo { display: block; margin-left: auto; height: 46px; width: auto; max-width: 100%; padding: 5px 9px; border-radius: 6px; background: var(--logo-bg); }
+header.top h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; letter-spacing: .02em; margin: 0; text-transform: uppercase; text-wrap: balance; }
+header.top p { margin: 0; color: var(--muted); }
+.app { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 980px) { .app { grid-template-columns: minmax(0, 1fr) 390px; } }
+
+.stage { position: relative; background: #d8d4cb; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+  height: clamp(360px, 62vh, 760px); touch-action: none; }
+@media (min-width: 980px) { .stage { height: clamp(520px, 82vh, 820px); position: sticky; top: 12px; } }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
+#gl.grabbing { cursor: grabbing; }
+#gl.pointing { cursor: pointer; }
+#gl.panning { cursor: move; }
+.views { position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 20px); }
+.views button { font: 500 12px var(--font-body); padding: 6px 10px; border-radius: 4px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); cursor: pointer; }
+.views button:hover { border-color: var(--accent); }
+.views button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip { position: absolute; right: 10px; top: 10px; max-width: min(60%, 320px); padding: 6px 10px; border-radius: 4px; font: 500 12px var(--font-body);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.chip[data-s="run"] i { background: var(--ok); }
+.chip[data-s="warn"] i { background: var(--accent); }
+.nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #222; }
+
+.side { display: grid; gap: 12px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; min-width: 0; }
+.card h2 { font: 600 15px var(--font-display); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 10px; }
+.row { display: grid; gap: 4px; margin-bottom: 12px; }
+.row:last-child { margin-bottom: 0; }
+.row label, .row .lbl { display: flex; justify-content: space-between; gap: 8px; font-weight: 500; }
+.row output, .val { font-family: var(--font-mono); font-weight: 500; }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 13px var(--font-body); padding: 8px 12px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { font: 500 12px var(--font-mono); padding: 6px 10px; border: 0; background: var(--surface-2); color: var(--ink); cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.m { background: var(--surface-2); border-radius: 4px; padding: 8px 10px; }
+.m small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.m b { font: 500 20px var(--font-mono); font-variant-numeric: tabular-nums; }
+.m span { color: var(--muted); font-size: 12px; margin-left: 4px; }
+
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 500 11px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+th:first-child, td:first-child { text-align: left; }
+.sum { margin-top: 10px; font-family: var(--font-mono); font-size: 13px; min-height: 1.4em; }
+.note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.toast { min-height: 1.3em; margin-top: 8px; font-size: 12px; color: var(--warn); }
+details summary { cursor: pointer; font-weight: 600; }
+details ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.formula { font-family: var(--font-mono); background: var(--surface-2); padding: 8px 10px; border-radius: 4px; margin: 8px 0 0; overflow-x: auto; white-space: nowrap; }
+
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.tab { position: relative; min-width: 0; font: 600 15px var(--font-body); color: var(--muted); background: transparent; border: 0; padding: 19px 6px 18px; cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--tab-on); font-weight: 700; }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 2px; background: var(--tab); }
+.tab:focus-visible { outline-offset: -4px; }
+@media (max-width: 520px) { .tab { font-size: 13px; padding-inline: 2px; } }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.head h2 { margin: 0; }
+.empty { color: var(--muted); margin: 0; padding: 16px 0 6px; max-width: 62ch; }
+.del { font: 500 16px/1 var(--font-body); width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--muted); cursor: pointer; }
+.del:hover { color: var(--accent); border-color: var(--accent); }
+.proc { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .proc { grid-template-columns: 360px minmax(0, 1fr); } }
+#chartAWrap, #chartBWrap { min-width: 0; }
+#chartA, #chartB { display: block; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.theory { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .theory { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.theory p { margin: 0 0 10px; }
+.theory p, .theory li { text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; }
+.theory .note { text-align: justify; }
+.theory ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.theory .formula { margin: 0 0 10px; }
+
+.cap { margin: 0 0 8px; font-family: var(--font-mono); font-size: 13px; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+th .del { width: 20px; height: 20px; font-size: 13px; margin-left: 4px; vertical-align: middle; }
+.theory h3 { font: 600 13px var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+
+.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tag { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; display: grid; place-items: center;
+  font: 600 12px var(--font-mono); background: var(--ink); color: var(--bg); border: 2px solid var(--surface); pointer-events: auto; cursor: pointer; will-change: transform; }
+.tag.on { background: var(--accent); color: var(--accent-ink); z-index: 2; }
+.legend3d { position: absolute; left: 10px; top: 48px; width: min(260px, calc(100% - 20px)); max-height: calc(100% - 116px); overflow: auto;
+  background: color-mix(in srgb, var(--surface) 95%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+@media (max-width: 700px) { .legend3d { top: 84px; max-height: calc(100% - 150px); } }
+.legend3d h3 { margin: 0 0 6px; font: 600 14px var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.legend3d ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.legend3d li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 4px; border-radius: 4px; font-size: 12px; line-height: 1.3; cursor: default; }
+.legend3d li b { font: 600 11px var(--font-mono); display: grid; place-items: center; height: 20px; border-radius: 10px; background: var(--surface-2); }
+.legend3d li.on { background: var(--surface-2); }
+.legend3d li.on b { background: var(--accent); color: var(--accent-ink); }
+.legend3d p { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+
+.photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ph { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 12px var(--font-body); text-align: left; cursor: zoom-in; min-width: 0; }
+.ph img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 60%; border: 1px solid var(--line); border-radius: 4px; display: block; background: var(--surface-2); }
+.ph:hover img { border-color: var(--accent); }
+.lb { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 10px; background: rgba(8, 12, 14, .9);
+  padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.lb img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 4px; }
+.lb p { margin: 0; color: #e8eef0; font-size: 13px; text-align: center; max-width: 70ch; }
+.lb button { justify-self: end; font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 4px; border: 1px solid #4a5a60; background: #1d282c; color: #fff; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+<script src="lib/three.min.js"></script>
+<style>
+.sumline { margin-top: 10px; font-family: var(--font-mono); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.sumline b { font-weight: 500; }
+.h3s { font: 600 13px var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+.stack .card + .card { margin-top: 0; }
+.cmp td:first-child, .cmp th:first-child { text-align: left; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.theory .formula.ml { white-space: pre; }
+.seg.wide { display: flex; width: 100%; }
+.seg.wide button { flex: 1; font-family: var(--font-body); font-size: 12px; padding: 7px 6px; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="ttl">
+      <h1>Зіткнення куль</h1>
+      <p>Лабораторна робота №13 · вивчення зіткнення куль</p>
+    </div>
+    <img class="logo" src="images/zitknennia-kul/logo.png" width="568" height="155" alt="Кафедра фізики та методики її навчання ТНПУ">
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Розділи роботи" id="tabs">
+    <button type="button" role="tab" class="tab" id="tab-exp" data-tab="exp" aria-controls="pane-exp" aria-selected="true" tabindex="0">Дослід</button>
+    <button type="button" role="tab" class="tab" id="tab-log" data-tab="log" aria-controls="pane-log" aria-selected="false" tabindex="-1">Журнал</button>
+    <button type="button" role="tab" class="tab" id="tab-calc" data-tab="calc" aria-controls="pane-calc" aria-selected="false" tabindex="-1">Обробка</button>
+    <button type="button" role="tab" class="tab" id="tab-theory" data-tab="theory" aria-controls="pane-theory" aria-selected="false" tabindex="-1">Теорія</button>
+  </div>
+
+  <div id="pane-exp" role="tabpanel" aria-labelledby="tab-exp">
+    <div class="app">
+      <section class="stage" id="stage" aria-label="3D-модель лабораторної установки">
+        <canvas id="gl" tabindex="0" aria-label="3D-сцена установки для вивчення зіткнення куль"></canvas>
+        <div class="views" id="views">
+          <button type="button" data-view="front">Спереду</button>
+          <button type="button" data-view="side">Збоку</button>
+          <button type="button" data-view="panel">Мікросекундомір</button>
+          <button type="button" data-view="scale">Шкала</button>
+          <button type="button" id="btnTags" aria-pressed="false">Підписи</button>
+        </div>
+        <div class="tags" id="tags" hidden></div>
+        <div class="chip" id="chip" data-s="idle"><i></i><span id="chipText">Куля утримується електромагнітом</span></div>
+        <div class="legend3d" id="legend3d" hidden>
+          <h3>Підписи</h3>
+          <ol id="legendList"></ol>
+          <p>Перетягніть електромагніт по правій шкалі, щоб змінити кут αB. Клік по магніту або по правій кулі відпускає кулю.</p>
+        </div>
+        <div class="nogl" id="nogl" hidden>Браузер не зміг запустити WebGL. Спробуйте інший браузер або увімкніть апаратне прискорення.</div>
+      </section>
+
+      <aside class="side">
+        <section class="card" aria-labelledby="h-prep">
+          <h2 id="h-prep">Підготовка</h2>
+          <div class="btns">
+            <button type="button" class="btn" id="btnWeigh">Зважити кулі на технічних терезах</button>
+            <button type="button" class="btn" id="btnLen">Виміряти довжину підвісу l</button>
+          </div>
+          <div class="meters" style="margin-top:10px">
+            <div class="m"><small>Права куля m₁</small><b id="pM1">—</b><span>г</span></div>
+            <div class="m"><small>Ліва куля m₂</small><b id="pM2">—</b><span>г</span></div>
+            <div class="m"><small>Пластилін. m₂</small><b id="pMC">—</b><span>г</span></div>
+            <div class="m"><small>Довжина l</small><b id="pL">—</b><span>м</span></div>
+          </div>
+          <p class="note">Технічні терези показують масу з точністю 0,1 г. Довжину підвісу від осі підвісу до центрів куль вимірюють лінійкою (ціна поділки 0,5 мм).</p>
+        </section>
+
+        <section class="card" aria-labelledby="h-ctl">
+          <h2 id="h-ctl">Керування</h2>
+          <div class="row">
+            <div class="lbl">Ліва куля</div>
+            <div class="seg wide" id="ballSeg" role="group" aria-label="Тип лівої кулі">
+              <button type="button" data-b="steel" aria-pressed="true">Сталева (пружний удар)</button>
+              <button type="button" data-b="clay" aria-pressed="false">Пластилінова (непружний)</button>
+            </div>
+          </div>
+          <div class="row">
+            <label for="aB">Кут відхилення αB <output id="aBVal">15°</output></label>
+            <input type="range" id="aB" min="4" max="20" step="1" value="15">
+          </div>
+          <div class="row">
+            <div class="btns">
+              <button type="button" class="btn primary" id="btnFire">Відпустити кулю (удар)</button>
+              <button type="button" class="btn" id="btnReset">Повернути кулю до електромагніта</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="lbl">Швидкість моделювання
+              <span class="seg" id="scaleSeg" role="group" aria-label="Швидкість моделювання">
+                <button type="button" data-k="0.25" aria-pressed="false">×0,25</button>
+                <button type="button" data-k="0.5" aria-pressed="true">×0,5</button>
+                <button type="button" data-k="1" aria-pressed="false">×1</button>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-rd">
+          <h2 id="h-rd">Відлік за шкалою</h2>
+          <div class="row" id="readRow">
+            <div class="lbl">Яку кулю читаємо
+              <span class="seg" id="readSeg" role="group" aria-label="Яка куля">
+                <button type="button" data-s="R" aria-pressed="true">Права α₁</button>
+                <button type="button" data-s="L" aria-pressed="false">Ліва α₂</button>
+              </span>
+            </div>
+          </div>
+          <div class="meters">
+            <div class="m"><small>Відлік</small><b id="rRead">—</b><span>°</span></div>
+            <div class="m"><small>Кут αB</small><b id="rAB">15</b><span>°</span></div>
+            <div class="m"><small>Час зіткнення</small><b id="rUs">0</b><span>мкс</span></div>
+            <div class="m"><small>Записано</small><b id="rN">0</b><span id="rNsub"></span></div>
+          </div>
+          <div class="btns" style="margin-top:10px">
+            <button type="button" class="btn primary" id="btnRec">Записати відлік у таблицю 1а</button>
+          </div>
+          <div class="toast" id="toast" role="status"></div>
+          <p class="note">Спостерігач не може зняти два відліки за один удар, тому відлік беруть для однієї кулі, а потім повторюють удар для другої. Потрібно не менше 5 значень кожного кута. Оранжева риска на шкалі показує, куди дійшла куля.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="pane-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div class="stack">
+      <section class="card">
+        <div class="head">
+          <h2>Пружний удар. Таблиці 1а, 1б</h2>
+          <button type="button" class="btn" id="btnClearE">Очистити таблиці</button>
+        </div>
+        <h3 class="h3s">Таблиця 1а</h3>
+        <p class="cap" id="capEA">l = — м</p>
+        <div class="tablebox"><table id="tblEA"></table></div>
+        <h3 class="h3s">Таблиця 1б</h3>
+        <div class="tablebox"><table id="tblEB"></table></div>
+        <div class="sumline" id="sumEB"></div>
+      </section>
+      <section class="card">
+        <div class="head">
+          <h2>Непружний удар. Таблиці 1в, 1г</h2>
+          <button type="button" class="btn" id="btnClearC">Очистити таблиці</button>
+        </div>
+        <h3 class="h3s">Таблиця 1в</h3>
+        <p class="cap" id="capCA">l = — м</p>
+        <div class="tablebox"><table id="tblCA"></table></div>
+        <h3 class="h3s">Таблиця 1г</h3>
+        <div class="tablebox"><table id="tblCB"></table></div>
+        <div class="sumline" id="sumCB"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="pane-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
+    <div class="proc">
+      <div class="stack">
+        <section class="card" aria-labelledby="h-res">
+          <h2 id="h-res">Завдання 1. Коефіцієнт відновлення енергії</h2>
+          <div class="meters">
+            <div class="m"><small>Пружний: пар α₁, α₂</small><b id="pEn">0</b></div>
+            <div class="m"><small>Пружний: ⟨ε⟩</small><b id="pEm">—</b></div>
+            <div class="m"><small>Пружний: Δε</small><b id="pEd">—</b></div>
+            <div class="m"><small>Пружний: E</small><b id="pEe">—</b><span>%</span></div>
+            <div class="m"><small>Непружний: вимірювань</small><b id="pCn">0</b></div>
+            <div class="m"><small>Непружний: ⟨ε⟩</small><b id="pCm">—</b></div>
+            <div class="m"><small>Непружний: Δε</small><b id="pCd">—</b></div>
+            <div class="m"><small>Непружний: E</small><b id="pCe">—</b><span>%</span></div>
+          </div>
+          <div class="toast" id="procNote"></div>
+          <p class="note">ε обчислюють за формулою (7). Похибку знаходять за Стьюдентом при надійній імовірності P = 0,95: Δε = t·S<sub>ε</sub>, де S<sub>ε</sub> — середнє квадратичне відхилення середнього. Для абсолютно пружного удару ε = 1, для абсолютно непружного ε = m₁/(m₁ + m₂).</p>
+        </section>
+        <section class="card" aria-labelledby="h-mom">
+          <h2 id="h-mom">Завдання 2. Закон збереження імпульсу</h2>
+          <h3 class="h3s">Пружний удар</h3>
+          <div class="tablebox"><table class="cmp" id="cmpE"></table></div>
+          <h3 class="h3s">Непружний удар</h3>
+          <div class="tablebox"><table class="cmp" id="cmpC"></table></div>
+          <p class="note">Теоретичні значення знайдені за формулами (8) і (9) з υ₁ з кута αB. Експериментальні — за кутами відхилення за формулами (6), середнє за серією. Знак «−» означає, що куля відскочила назад. p₀ = m₁υ₁ — імпульс до удару, p′ — сумарний імпульс куль після удару.</p>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card">
+          <h2>Графік ε за номером вимірювання, пружний удар</h2>
+          <div id="chartEWrap"><canvas id="chartE" hidden></canvas><p class="empty" id="chartEEmpty">Немає даних. Запишіть відліки α₁ і α₂ у таблицю 1а.</p></div>
+          <div class="legend"><span><i style="border-color: var(--accent)"></i>середнє ⟨ε⟩ і довірчий інтервал</span><span><i style="border-color: var(--muted); border-top-style: dashed"></i>ε = 1 (абсолютно пружний)</span></div>
+        </section>
+        <section class="card">
+          <h2>Графік ε за номером вимірювання, непружний удар</h2>
+          <div id="chartCWrap"><canvas id="chartC" hidden></canvas><p class="empty" id="chartCEmpty">Немає даних. Замініть ліву кулю пластиліновою й запишіть відліки у таблицю 1в.</p></div>
+          <div class="legend"><span><i style="border-color: var(--accent)"></i>середнє ⟨ε⟩ і довірчий інтервал</span><span><i style="border-color: var(--muted); border-top-style: dashed"></i>ε = m₁/(m₁ + m₂)</span></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="pane-theory" role="tabpanel" aria-labelledby="tab-theory" hidden>
+    <div class="theory" lang="uk">
+      <section class="card">
+        <h2>Прилади і матеріали</h2>
+        <p>Експериментальна установка, набір куль, технічні ваги, прес-форма, терези.</p>
+        <p>На верхньому кронштейні прикріплені вороток (1) і пристрій (2), за допомогою яких встановлюють відстань між кулями в положенні рівноваги. На нижньому кронштейні закріплені шкали вимірювання кутів (3) та електромагніт (4), силу якого можна регулювати воротком (5). Час зіткнення куль вимірює мікросекундомір (6).</p>
+        <p>Дві кулі підвішені на біфілярних підвісах і можуть коливатися вздовж проградуйованої шкали. Перша куля може утримуватись електромагнітом, який встановлюють у довільному місці правої шкали. Шкали, а також місця кріплення біфілярних підвісів можуть переміщуватись. Це потрібно для зміни міжцентрової відстані для різних куль (у спокої кулі повинні дотикатись одна до одної). Для виготовлення непружної (пластилінової) кулі є спеціальна прес-форма.</p>
+      </section>
+      <section class="card">
+        <h2>Теоретичні відомості</h2>
+        <p>Мірою взаємодії тіл при ударі, крім ударної сили F, може бути зміна імпульсу за час удару:</p>
+        <div class="formula">∫F·dt = F<sub>ср</sub>·Δt   (1)</div>
+        <p>де F<sub>ср</sub> — середня сила удару, Δt — тривалість удару. З другого закону динаміки:</p>
+        <div class="formula">F<sub>ср</sub>·Δt = Δ(mυ)   (2)</div>
+        <p>Розсіювання механічної енергії при ударі характеризує коефіцієнт відновлення енергії ε — відношення сумарної кінетичної енергії K′ тіл після удару до сумарної кінетичної енергії K до удару:</p>
+        <div class="formula">ε = K′ / K   (3)</div>
+        <p>Для абсолютно пружного удару ε = 1, тобто K′ = K. Якщо після удару утворюється єдине тіло, удар називають абсолютно непружним, для нього ε &lt; 1.</p>
+        <p>У роботі розглядається центральне зіткнення куль, підвішених як маятники, причому одна куля до удару перебуває у стані спокою (υ₂ = 0). Закон збереження імпульсу:</p>
+        <div class="formula">пружний удар:  m₁υ₁ = m₁u₁ + m₂u₂   (4)</div>
+        <div class="formula">непружний удар:  m₁υ₁ = (m₁ + m₂)·u   (5)</div>
+        <p>де m₁, m₂ — маси куль; υ₁ — швидкість першої кулі до удару; u₁, u₂ — швидкості куль після пружного удару; u — спільна швидкість після непружного удару.</p>
+        <p>Швидкість визначають за висотою підняття кулі. Оскільки на установці вимірюють кути, швидкості знаходять із співвідношень:</p>
+        <div class="formula ml">υ₁ = 2√(g·l)·sin(α<sub>B</sub>/2)
+u₁ = 2√(g·l)·sin(α₁/2)
+u₂ = 2√(g·l)·sin(α₂/2)   (6)</div>
+        <p>де l — відстань від точки підвісу до центра куль; α<sub>B</sub> — кут відхилення; α₁, α₂ — кути відбивання першої та другої кулі. З (3) і (6) для пружного удару:</p>
+        <div class="formula">ε = [m₁·sin²(α₁/2) + m₂·sin²(α₂/2)] / [m₁·sin²(α<sub>B</sub>/2)]   (7)</div>
+        <p>Для непружного удару в чисельнику стоїть (m₁ + m₂)·sin²(α/2). Закон збереження імпульсу перевіряють, порівнюючи швидкості, знайдені за формулами (8) і (9), з експериментальними значеннями за кутами:</p>
+        <div class="formula">u₁ = (m₁ − m₂)·υ₁ / (m₁ + m₂),   u₂ = 2m₁·υ₁ / (m₁ + m₂)   (8)</div>
+        <div class="formula">u = m₁·υ₁ / (m₁ + m₂)   (9)</div>
+        <p class="note">Примітка. У моделі формули (8) записано безпосередньо з рівнянь (4) для нерухомої кулі m₂: швидкість першої кулі після удару дорівнює (m₁ − m₂)υ₁/(m₁ + m₂), другої — 2m₁υ₁/(m₁ + m₂). Від'ємне u₁ означає, що мала куля відскакує назад.</p>
+      </section>
+      <section class="card">
+        <h2>Порядок виконання роботи</h2>
+        <h3>Завдання 1. Коефіцієнт відновлення енергії</h3>
+        <ol>
+          <li>Установка стоїть горизонтально, кулі в спокої торкаються одна одної (відстань між підвісами в моделі підлаштовується автоматично).</li>
+          <li>На вкладці «Дослід» натисніть «Зважити кулі» й запишіть маси m₁, m₂ (пружних куль) і m₂ (пластилінової). Виміряйте довжину підвісу l.</li>
+          <li>Задайте кут відхилення α<sub>B</sub>: перетягніть електромагніт по правій шкалі або скористайтесь повзунком. Відпустіть малу праву кулю: вона вдаряє по великій лівій, що перебуває в спокої. Зніміть відлік кута α₁ правої кулі, потім повторіть удар і зніміть відлік α₂ лівої. Для кожної кулі потрібно не менше 5 значень, тобто не менше 10 ударів. Відліки записуйте у таблицю 1а.</li>
+          <li>Швидкості υ₁, u₁, u₂ за формулами (6) програма рахує в таблиці 1а. За формулою (7) обчисліть ε для кожної пари відліків (таблиця 1б) і оцініть похибки.</li>
+          <li>Замініть ліву пружну кулю пластиліновою. Повторіть вимірювання в тій самій послідовності: відліки йдуть у таблицю 1в, значення ε — у таблицю 1г.</li>
+        </ol>
+        <h3>Завдання 2. Закон збереження імпульсу</h3>
+        <ol>
+          <li>На вкладці «Обробка» порівняйте швидкості u₁, u₂ і u, знайдені за формулами (8), (9), з експериментальними значеннями, знайденими за кутами відхилення.</li>
+          <li>Порівняйте імпульс куль до і після удару, зробіть висновки щодо збереження імпульсу й втрат енергії при пружному та непружному ударах.</li>
+        </ol>
+      </section>
+      <section class="card" aria-labelledby="h-ph">
+        <h2 id="h-ph">Фотографія оригінальної установки</h2>
+        <div class="photos" style="grid-template-columns: minmax(0, 260px)">
+          <button type="button" class="ph" data-src="images/zitknennia-kul/real.jpg" data-cap="Лабораторна установка для вивчення зіткнення куль: колонка з підвісами, дві кулі, шкали кутів, електромагніт і мікросекундомір"><img src="images/zitknennia-kul/real.jpg" alt="Лабораторна установка для вивчення зіткнення куль" loading="lazy" decoding="async" style="aspect-ratio: 3 / 4; object-position: 50% 40%"><span>Загальний вигляд</span></button>
+        </div>
+        <p class="note">Натисніть на фотографію, щоб відкрити її у збільшеному вигляді.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Фотографія установки" hidden>
+  <button type="button" id="lbClose">Закрити</button>
+  <img id="lbImg" alt="">
+  <p id="lbCap"></p>
+</div>
+
+<script>
+'use strict';
+/* ================= Part A: physics, journal data, statistics (no THREE here) ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const DEG = Math.PI / 180;
+const G = 9.81;
+const L_T = 0.452;                                   // true distance from the suspension axis to the ball centres, m
+const M1T = 0.1110, M2T = 0.2630, MCT = 0.1005;      // true masses: small steel, large steel, plasticine, kg
+const R1 = 1.5, R2 = 2.0, RC = 2.5;                  // ball radii, cm (30 mm and 40 mm steel, 50 mm plasticine)
+const GAM = 0.03;                                    // weak air drag, 1/s
+const E_STEEL = 0.94, E_CLAY = 0;                    // velocity restitution coefficients (hidden from the student)
+const AB_MIN = 4, AB_MAX = 20;
+const MAX_ROWS = 12, MIN_COLS = 5;
+
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
+const dec = (v, n) => {
+  let s = v.toFixed(n).replace('.', ',');
+  if (/^-0(,0*)?$/.test(s)) s = s.slice(1);
+  return s.replace('-', '−');
+};
+
+const S = {
+  ball: 'steel', aB: 15, th: [0, 15 * DEG], w: [0, 0],      // index 0 = left ball, 1 = right ball
+  held: true, coll: false, tr: [null, null], res: null, t: 0,
+  eEff: E_STEEL, timerUs: 0, vImp: 0, power: true,
+  scale: 0.5, tab: 'exp', readSide: 'R',
+  meas: { l: null, m1: null, m2: null, mc: null }
+};
+const massL = () => (S.ball === 'steel' ? M2T : MCT);
+const Dof = () => R1 + (S.ball === 'steel' ? R2 : RC);       // distance between the suspension axes, cm
+
+function resetBalls() {
+  S.th = [0, S.aB * DEG]; S.w = [0, 0];
+  S.held = true; S.coll = false; S.tr = [null, null]; S.res = null; S.t = 0;
+}
+function release() {
+  if (!S.held) return false;
+  S.th[1] = (S.aB + gauss() * 0.15) * DEG;                     // the ball never starts from exactly the same place
+  S.eEff = S.ball === 'steel' ? Math.max(0, E_STEEL + gauss() * 0.006) : E_CLAY;
+  S.held = false; S.t = 0;
+  return true;
+}
+function collide(vL, vR) {
+  const mR = M1T, mL = massL(), e = S.eEff, M = mR + mL;
+  const vRn = ((mR - e * mL) * vR + (1 + e) * mL * vL) / M;
+  const vLn = ((mL - e * mR) * vL + (1 + e) * mR * vR) / M;
+  S.w[0] = vLn / (L_T * Math.cos(S.th[0])); S.w[1] = vRn / (L_T * Math.cos(S.th[1]));
+  if (!S.coll) {
+    S.coll = true; S.vImp = Math.abs(vR - vL);
+    const k = S.ball === 'steel' ? 210 : 1150;                 // contact time, microseconds
+    S.timerUs = Math.round(k * Math.pow(Math.max(S.vImp, 0.2), -0.2) * (1 + gauss() * 0.02));
+    S.tr = [0, 1].map(i => ({ dir: Math.sign(S.w[i]), max: Math.abs(S.th[i]), th: S.th[i], done: Math.abs(S.w[i]) < 1e-6 }));
+  }
+}
+function finishRes() {
+  const rd = q => ({ deg: Math.max(0, Math.round((Math.abs(q.th) / DEG + gauss() * 0.15) * 2) / 2), exact: Math.abs(q.th) / DEG, s: Math.sign(q.th) || -1 });
+  S.res = { R: rd(S.tr[1]), L: rd(S.tr[0]), rec: { R: false, L: false, C: false } };
+  S.res.C = S.res.L;
+}
+function sub(dt) {
+  for (let i = 0; i < 2; i++) S.w[i] += (-(G / L_T) * Math.sin(S.th[i]) - GAM * S.w[i]) * dt;
+  for (let i = 0; i < 2; i++) S.th[i] += S.w[i] * dt;
+  S.t += dt;
+  if (Math.sin(S.th[1]) - Math.sin(S.th[0]) <= 0) {
+    const vL = L_T * Math.cos(S.th[0]) * S.w[0], vR = L_T * Math.cos(S.th[1]) * S.w[1];
+    if (vR - vL < -1e-4) collide(vL, vR);
+  }
+  if (S.coll && !S.res) {
+    S.tr.forEach((q, i) => {
+      if (q.done) return;
+      if (S.w[i] * q.dir <= 0) q.done = true;
+      else if (Math.abs(S.th[i]) >= q.max) { q.max = Math.abs(S.th[i]); q.th = S.th[i]; }
+    });
+    if (S.tr.every(q => q.done)) finishRes();
+  }
+}
+function step(dtReal) {
+  if (S.held) return;
+  const dt = dtReal * S.scale, n = Math.max(1, Math.ceil(dt / 0.0005)), h = dt / n;
+  for (let k = 0; k < n; k++) sub(h);
+}
+
+/* ---- measuring instruments ---- */
+function doWeigh() {
+  const rd = m => Math.round((m * 1000 + gauss() * 0.04) * 10) / 10 / 1000;       // technical balance, 0.1 g
+  S.meas.m1 = rd(M1T); S.meas.m2 = rd(M2T); S.meas.mc = rd(MCT);
+}
+function doLen() { S.meas.l = Math.round((L_T * 1000 + gauss() * 0.4) * 2) / 2 / 1000; }  // ruler, 0.5 mm
+
+/* ---- journal ---- */
+const JE = { l: null, m1: null, m2: null, aB: null, r1: [], r2: [] };      // elastic impact
+const JC = { l: null, m1: null, m2: null, aB: null, r: [] };               // inelastic impact
+const uOf = (deg, l) => 2 * Math.sqrt(G * l) * Math.sin(deg * DEG / 2);    // formulas (6)
+const sin2 = deg => Math.pow(Math.sin(deg * DEG / 2), 2);
+const epsE = (J, i) => (J.m1 * sin2(J.r1[i].deg) + J.m2 * sin2(J.r2[i].deg)) / (J.m1 * sin2(J.aB));   // formula (7)
+const epsC = (J, i) => (J.m1 + J.m2) * sin2(J.r[i].deg) / (J.m1 * sin2(J.aB));
+const TT = { 2: 12.71, 3: 4.30, 4: 3.18, 5: 2.78, 6: 2.57, 7: 2.45, 8: 2.36, 9: 2.31, 10: 2.26, 11: 2.23, 12: 2.20 };
+function stat(a) {
+  const n = a.length; if (!n) return null;
+  const mean = a.reduce((s, v) => s + v, 0) / n, d = a.map(v => v - mean), d2 = d.map(v => v * v);
+  let Sx = null, delta = null, E = null;
+  if (n >= 2) { Sx = Math.sqrt(d2.reduce((s, v) => s + v, 0) / (n * (n - 1))); delta = (TT[Math.min(n, 12)] || 2.2) * Sx; E = delta / mean * 100; }
+  return { n: n, mean: mean, d: d, d2: d2, S: Sx, delta: delta, E: E };
+}
+const jePairs = () => Math.min(JE.r1.length, JE.r2.length);
+const jcPairs = () => JC.r.length;
+function epsListE() { const a = []; for (let i = 0; i < jePairs(); i++) a.push(epsE(JE, i)); return a; }
+function epsListC() { const a = []; for (let i = 0; i < jcPairs(); i++) a.push(epsC(JC, i)); return a; }
+const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+/* momentum check (task 2): signed speeds along the direction of the incoming ball */
+function momentumE() {
+  if (!JE.r1.length || !JE.r2.length) return null;
+  const v1 = uOf(JE.aB, JE.l);
+  const u1e = avg(JE.r1.map(r => (r.s > 0 ? -1 : 1) * uOf(r.deg, JE.l)));
+  const u2e = avg(JE.r2.map(r => (r.s < 0 ? 1 : -1) * uOf(r.deg, JE.l)));
+  const u1t = (JE.m1 - JE.m2) / (JE.m1 + JE.m2) * v1, u2t = 2 * JE.m1 / (JE.m1 + JE.m2) * v1;
+  return { v1: v1, u1e: u1e, u2e: u2e, u1t: u1t, u2t: u2t, p0: JE.m1 * v1, p1: JE.m1 * u1e + JE.m2 * u2e };
+}
+function momentumC() {
+  if (!JC.r.length) return null;
+  const v1 = uOf(JC.aB, JC.l);
+  const ue = avg(JC.r.map(r => (r.s < 0 ? 1 : -1) * uOf(r.deg, JC.l)));
+  const ut = JC.m1 * v1 / (JC.m1 + JC.m2);
+  return { v1: v1, ue: ue, ut: ut, p0: JC.m1 * v1, p1: (JC.m1 + JC.m2) * ue };
+}
+
+if (typeof module !== 'undefined') module.exports = { S, resetBalls, release, step, sub, doWeigh, doLen, JE, JC, uOf, epsE, epsC, stat, momentumE, momentumC, dec };
+
+'use strict';
+/* ================= Part B: renderer, lights, backdrop ================= */
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry(13);
+
+const stage = $('stage'), canvas = $('gl');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); }
+catch (err) { $('nogl').hidden = false; throw err; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd9d5cc);
+const camera = new THREE.PerspectiveCamera(30, 1, 6, 1400);
+
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = maxAniso;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+
+/* soft studio environment so the steel balls and the column have something to reflect */
+(function () {
+  const es = new THREE.Scene();
+  const g = new THREE.SphereGeometry(300, 32, 16);
+  const pos = g.attributes.position, cols = [];
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 300;
+    const c = new THREE.Color().setHSL(0.09, 0.08, 0.30 + 0.30 * (y * 0.5 + 0.5));
+    cols.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const soft = (w, h, p, k) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k * 0.96), side: THREE.DoubleSide }));
+    m.position.set(p[0], p[1], p[2]); m.lookAt(0, 0, 0); es.add(m);
+  };
+  soft(180, 100, [-130, 120, 100], 5); soft(100, 150, [160, 60, 60], 3); soft(240, 60, [0, 220, -30], 3.4); soft(90, 90, [0, 60, -220], 2);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(es, 0.03).texture;
+  pm.dispose();
+})();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8f7658, 0.55));
+const key = new THREE.DirectionalLight(0xfff6e8, 0.95);
+key.position.set(-90, 190, 130);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -100; key.shadow.camera.right = 100; key.shadow.camera.top = 110; key.shadow.camera.bottom = -70;
+key.shadow.camera.near = 30; key.shadow.camera.far = 520;
+key.shadow.bias = -0.0005; key.shadow.normalBias = 0.25;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.25);
+fill.position.set(110, 60, 80);
+scene.add(fill);
+
+/* backdrop: wooden table and plastered wall */
+const woodTex = canvasTex(1024, 512, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#c18649'); g.addColorStop(0.5, '#b47a3e'); g.addColorStop(1, '#c08748');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 280; i++) {
+    const y = rand() * h, a = rand() * 0.18 + 0.04, amp = rand() * 3, n = 1 + Math.floor(rand() * 2), ph = rand() * 6;
+    x.strokeStyle = rand() < 0.5 ? 'rgba(88,44,14,' + a + ')' : 'rgba(238,190,125,' + a + ')';
+    x.lineWidth = rand() * 2.2 + 0.3;
+    x.beginPath();
+    for (let k = 0; k <= 16; k++) {
+      const yy = y + amp * Math.sin(k / 16 * Math.PI * 2 * n + ph);
+      if (k === 0) x.moveTo(0, yy); else x.lineTo(k * w / 16, yy);
+    }
+    x.stroke();
+  }
+}, [3, 1.8]);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(700, 300), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.5, metalness: 0 }));
+table.rotation.x = -Math.PI / 2; table.position.set(0, 0, 80); table.receiveShadow = true;
+scene.add(table);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(700, 300), new THREE.MeshStandardMaterial({ color: 0xe2ded5, roughness: 1, metalness: 0 }));
+wall.position.set(0, 150, -55); wall.receiveShadow = true;
+scene.add(wall);
+
+const hammerTex = canvasTex(256, 256, (x, w, h) => {
+  x.fillStyle = '#808080'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) {
+    const v = 90 + Math.floor(rand() * 90);
+    x.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)';
+    x.beginPath(); x.arc(rand() * w, rand() * h, rand() * 2.2 + 0.4, 0, 6.28); x.fill();
+  }
+}, [4, 4]);
+
+/* ================= Part C: the instrument (units: centimetres), built from the photo of the real set-up ================= */
+const PT = 2.2;                    // top of the base plate
+const BW = 22, BD = 18, BH = 8.5;  // instrument box: width, depth, height
+const BT = PT + BH + 0.4;          // top of the box lid
+const LC = L_T * 100;              // suspension length, cm
+const YC = BT + 5.0;               // height of the ball centres at rest
+const HT = YC + LC;                // height of the suspension axes
+const ZB = 3.2;                    // half-distance between the two threads of one bifilar suspension
+const COL_Z = -6.5;                // the column stands behind the balls
+const PHI = 7 * DEG;               // tilt of the two scale planks
+const XMAX = 17.5;                 // horizontal reach of a scale, cm
+const PLK_H = 2.0, PLK_T = 0.4;    // scale plate: height of the graduated face, thickness
+const YJ = YC - 2.5 - 0.2;         // top edge of the plates where they meet
+const hot = [];
+
+const MAT = {
+  paint:   new THREE.MeshStandardMaterial({ color: 0x69737b, roughness: 0.62, metalness: 0.15, bumpMap: hammerTex, bumpScale: 0.5 }),
+  paintLt: new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: 0.55, metalness: 0.2, bumpMap: hammerTex, bumpScale: 0.3 }),
+  paintDk: new THREE.MeshStandardMaterial({ color: 0x4a5157, roughness: 0.6, metalness: 0.15, bumpMap: hammerTex, bumpScale: 0.4 }),
+  black:   new THREE.MeshStandardMaterial({ color: 0x151617, roughness: 0.5, metalness: 0.1 }),
+  rubber:  new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.92 }),
+  alu:     new THREE.MeshStandardMaterial({ color: 0xc6cacd, roughness: 0.32, metalness: 0.85 }),
+  chrome:  new THREE.MeshStandardMaterial({ color: 0xe2e5e7, roughness: 0.16, metalness: 1 }),
+  steel:   new THREE.MeshStandardMaterial({ color: 0xdfe3e5, roughness: 0.3, metalness: 0.78, envMapIntensity: 1.9 }),
+  thread:  new THREE.MeshStandardMaterial({ color: 0x1d1d1d, roughness: 0.8 }),
+  blue:    new THREE.MeshStandardMaterial({ color: 0x3f6f9a, roughness: 0.5, metalness: 0.2 }),
+  clay:    new THREE.MeshStandardMaterial({ color: 0xd9732a, roughness: 0.85, metalness: 0 }),
+  plank:   new THREE.MeshStandardMaterial({ color: 0xe6e2d3, roughness: 0.7 }),
+  mark:    new THREE.MeshStandardMaterial({ color: 0xff6a00, emissive: 0x7a2c00, roughness: 0.5 })
+};
+function mk(geo, mat, parent, x, y, z, o) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0);
+  o = o || {};
+  if (o.rot) m.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
+  m.castShadow = o.cast !== false; m.receiveShadow = o.recv !== false;
+  parent.add(m); return m;
+}
+const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const cy = (rt, rb, h, s) => new THREE.CylinderGeometry(rt, rb, h, s || 32);
+const cyX = (r, len, s) => { const g = new THREE.CylinderGeometry(r, r, len, s || 32); g.rotateZ(-Math.PI / 2); return g; };
+const cyZ = (r, len, s) => { const g = new THREE.CylinderGeometry(r, r, len, s || 32); g.rotateX(Math.PI / 2); return g; };
+function hitbox(parent, w, h, d, x, y, z, act) {
+  const m = new THREE.Mesh(bx(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+  m.position.set(x, y, z); m.userData.act = act; parent.add(m); hot.push(m); return m;
+}
+const anchor = (parent, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); return o; };
+
+/* ---- base plate with rubber feet, instrument box ---- */
+[[-12, -10], [12, -10], [-12, 10], [12, 10]].forEach(p => mk(cy(1.0, 1.2, 0.8, 20), MAT.rubber, scene, p[0], 0.4, p[1]));
+mk(bx(30, 1.4, 26), MAT.paintDk, scene, 0, PT - 0.7, 0);
+
+const box = new THREE.Group(); scene.add(box);
+const BZ = 0, PANEL_Y = PT + BH / 2;
+mk(bx(BW, BH, BD), MAT.paint, box, 0, PANEL_Y, BZ);
+mk(bx(BW + 1.0, 0.5, BD + 1.0), MAT.paintLt, box, 0, PT + BH + 0.15, BZ);
+mk(bx(BW + 0.4, 0.5, BD + 0.4), MAT.paintDk, box, 0, PT + 0.25, BZ);
+
+const PANEL_W = BW - 1.4, PANEL_H = BH - 0.9, PANEL_CY = PT + 0.7 + PANEL_H / 2;
+const panelMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
+const panelMesh = new THREE.Mesh(new THREE.PlaneGeometry(PANEL_W, PANEL_H), panelMat);
+panelMesh.position.set(0, PANEL_CY, BZ + BD / 2 + 0.01); panelMesh.receiveShadow = true;
+box.add(panelMesh);
+const PZ = BZ + BD / 2 + 0.01;
+const panelXY = (p, q) => [(p - 0.5) * PANEL_W, PANEL_CY + (0.5 - q) * PANEL_H];
+const onPanel = (p, q) => { const xy = panelXY(p, q); return anchor(box, xy[0], xy[1], PZ + 0.8); };
+
+const btnMeshes = {};
+function addButton(name, p, q, geo, mat, hw) {
+  const xy = panelXY(p, q);
+  const m = mk(geo, mat, box, xy[0], xy[1], PZ + 0.5);
+  m.userData.act = name; m.userData.z0 = m.position.z; hot.push(m); btnMeshes[name] = m;
+  hitbox(box, hw + 0.8, hw + 0.8, 1.8, xy[0], xy[1], PZ + 0.7, name).userData.proxy = m;
+  return m;
+}
+const redMat = new THREE.MeshStandardMaterial({ color: 0xb0241a, roughness: 0.4 });
+addButton('power', 0.88, 0.58, cyZ(1.05, 1.0, 28), redMat, 2.1);
+addButton('treset', 0.10, 0.74, bx(1.4, 1.2, 1.0), MAT.black, 1.4);
+mk(bx(1.4, 1.2, 1.0), MAT.black, box, panelXY(0.19, 0.74)[0], panelXY(0.19, 0.74)[1], PZ + 0.5);
+const ledMat = new THREE.MeshStandardMaterial({ color: 0x1d3f8a, roughness: 0.4 });
+mk(cyZ(0.38, 0.3, 16), ledMat, box, panelXY(0.10, 0.28)[0], panelXY(0.10, 0.28)[1], PZ + 0.15, { cast: false });
+// power cord to the right
+(function () {
+  const pts = [new THREE.Vector3(BW / 2 - 4, PT + 3.5, -BD / 2), new THREE.Vector3(BW / 2 - 2, PT + 1.2, -BD / 2 - 3), new THREE.Vector3(18, 0.35, -9), new THREE.Vector3(34, 0.3, -4), new THREE.Vector3(52, 0.3, 4)];
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.25, 8, false);
+  mk(g, MAT.black, scene, 0, 0, 0, { cast: false });
+})();
+
+/* ---- column and the top head with the two clamps ---- */
+const colG = new THREE.Group(); scene.add(colG);
+mk(cy(2.4, 2.8, 0.7, 40), MAT.paintDk, colG, 0, BT + 0.35, COL_Z);
+mk(cy(1.25, 1.25, HT + 3.5 - BT, 40), MAT.chrome, colG, 0, (BT + HT + 3.5) / 2, COL_Z);
+mk(bx(9, 1.2, 12), MAT.alu, colG, 0, HT + 3.5, -1.5);                              // head plate
+
+/* ---- suspension groups: clamp, eyelet bar and knob (move together when the distance between the balls changes) ---- */
+const pivL = new THREE.Group(), pivR = new THREE.Group();
+pivL.position.set(-1.75, HT, 0); pivR.position.set(1.75, HT, 0);
+scene.add(pivL); scene.add(pivR);
+[pivL, pivR].forEach(p => {
+  mk(cyZ(0.4, 2 * ZB + 1.6, 16), MAT.alu, p, 0, 0, 0);                              // bar with the two thread eyelets
+  [-ZB, ZB].forEach(z => mk(new THREE.SphereGeometry(0.55, 16, 12), MAT.black, p, 0, 0, z));
+  mk(bx(2.6, 2.4, 2 * ZB + 2.0), MAT.paintDk, p, 0, 1.55, 0);                       // clamp block
+  mk(cy(0.95, 0.95, 1.5, 20), MAT.black, p, 0, 4.9, 0);                              // knob on top
+  mk(cy(0.55, 0.55, 0.3, 20), MAT.alu, p, 0, 5.8, 0);
+});
+
+/* ---- the two inclined scale planks ---- */
+function plankTex(side) {
+  return canvasTex(1760, 200, (x, w, h) => {
+    x.fillStyle = '#efece0'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#d4cfbc'; x.fillRect(0, h - 10, w, 10);
+    x.strokeStyle = '#161616'; x.fillStyle = '#161616'; x.textAlign = 'center'; x.textBaseline = 'top';
+    for (let d = 0; d <= 22; d++) {
+      const u = (LC * Math.sin(d * DEG)) / XMAX, px = (side > 0 ? u : 1 - u) * w;
+      const big = d % 5 === 0;
+      x.lineWidth = d === 0 ? 5 : big ? 4 : 2.5;
+      x.beginPath(); x.moveTo(px, 0); x.lineTo(px, big ? 62 : 38); x.stroke();
+      if (big) { x.font = '700 50px "IBM Plex Sans", sans-serif'; x.fillText(String(d), px, 68); }
+    }
+    x.font = '600 28px "IBM Plex Sans", sans-serif'; x.fillStyle = '#555'; x.textAlign = side > 0 ? 'right' : 'left'; x.textBaseline = 'bottom';
+    x.fillText('α, °', side > 0 ? w - 14 : 14, h - 14);
+  });
+}
+const plankR = new THREE.Group(), plankL = new THREE.Group();
+scene.add(plankR); scene.add(plankL);
+plankR.position.set(1.75, YJ, 0); plankR.rotation.z = PHI;
+plankL.position.set(-1.75, YJ, 0); plankL.rotation.z = -PHI;
+(function () {
+  const Lp = XMAX / Math.cos(PHI), side = new THREE.MeshStandardMaterial({ color: 0x8e8a7c, roughness: 0.7 });
+  [[plankR, 1], [plankL, -1]].forEach(a => {
+    const tex = new THREE.MeshStandardMaterial({ map: plankTex(a[1]), roughness: 0.7 });
+    const m = new THREE.Mesh(bx(Lp, PLK_H, PLK_T), [side, side, side, side, tex, side]);
+    m.position.set(a[1] * Lp / 2, -PLK_H / 2, 0); m.castShadow = true; m.receiveShadow = true; a[0].add(m);
+  });
+  mk(bx(4.6, PLK_H, PLK_T), MAT.plank, scene, 0, YJ - PLK_H / 2, 0);                  // junction between the plates
+  [-1, 1].forEach(sd => [7.5, 15].forEach(d => {
+    const h = Math.max(0.3, YJ + d * Math.tan(PHI) - PLK_H / Math.cos(PHI) - BT);
+    mk(bx(2.2, h, 1.6), MAT.paintDk, scene, sd * (1.75 + d), BT + h / 2, 0);
+  }));
+})();
+
+/* ---- balls ---- */
+const ballR = new THREE.Group(), ballLs = new THREE.Group(), ballLc = new THREE.Group();
+scene.add(ballR); scene.add(ballLs); scene.add(ballLc);
+mk(new THREE.SphereGeometry(R1, 48, 32), MAT.steel, ballR, 0, 0, 0);
+mk(new THREE.SphereGeometry(R2, 48, 32), MAT.steel, ballLs, 0, 0, 0);
+const clayTex = canvasTex(256, 128, (x, w, h) => {
+  x.fillStyle = '#d9732a'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { const v = rand(); x.fillStyle = v < 0.5 ? 'rgba(255,170,90,' + (0.05 + rand() * 0.08) + ')' : 'rgba(120,50,10,' + (0.05 + rand() * 0.1) + ')'; x.beginPath(); x.arc(rand() * w, rand() * h, rand() * 5 + 1, 0, 6.28); x.fill(); }
+});
+MAT.clay.map = clayTex;
+mk(new THREE.SphereGeometry(RC, 48, 32), MAT.clay, ballLc, 0, 0, 0);
+const ballHit = new THREE.Mesh(new THREE.SphereGeometry(R1 + 0.8, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+ballHit.userData.act = 'ball'; ballR.add(ballHit); hot.push(ballHit);
+
+/* threads: four thin cylinders stretched between the eyelets and the ball centres */
+const threads = [];
+for (let i = 0; i < 4; i++) { const t = mk(cy(0.06, 0.06, 1, 6), MAT.thread, scene, 0, 0, 0, { cast: false }); threads.push(t); }
+const _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function setThread(m, a, b) {
+  _d.subVectors(b, a); const len = _d.length();
+  m.position.copy(a).addScaledVector(_d, 0.5); m.scale.set(1, len, 1);
+  m.quaternion.setFromUnitVectors(_up, _d.normalize());
+}
+
+/* ---- electromagnet on a bracket at the end of the right plank ---- */
+const mag = new THREE.Group(); mag.position.set(1.75, HT, 0); scene.add(mag);
+const MX = R1 + 0.05;
+mk(cyX(1.75, 3.4, 32), MAT.black, mag, MX + 1.7, -LC, 0);                         // coil housing
+mk(cyX(1.3, 0.4, 32), MAT.steel, mag, MX + 0.2, -LC, 0);                           // pole face
+const magKnob = new THREE.Group(); magKnob.position.set(MX + 3.4, -LC, 0); mag.add(magKnob);
+mk(cyX(0.55, 1.3, 20), MAT.steel, magKnob, 0.65, 0, 0);
+mk(cyX(0.8, 0.5, 20), MAT.black, magKnob, 1.4, 0, 0);
+const magArm = mk(bx(0.9, 1, 3.2), MAT.alu, mag, MX + 2.4, -LC - 2, 0);            // bracket (its length follows the plank)
+const magFoot = mk(bx(3.6, 0.5, 1.6), MAT.black, mag, MX + 2.4, -LC - 4, 0);
+const magLed = mk(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshStandardMaterial({ color: 0x2f9b3f, emissive: 0x0d4a1a }), mag, MX + 1.7, -LC + 1.0, 1.4, { cast: false });
+const magHit = new THREE.Mesh(bx(7, 7, 7), new THREE.MeshBasicMaterial({ visible: false }));
+magHit.position.set(MX + 2.0, -LC - 0.5, 0); magHit.userData.act = 'magnet'; mag.add(magHit); hot.push(magHit);
+function armLayout(aBdeg) {
+  const th = aBdeg * DEG, t = MX + 2.4;
+  const cyRel = (YC - YJ) + LC * (1 - Math.cos(th)) + t * Math.sin(th);
+  const hp = (LC * Math.sin(th) + t * Math.cos(th)) * Math.tan(PHI);
+  const gap = Math.max(1.2, (cyRel - hp) * Math.cos(th));
+  magArm.scale.y = gap + 1.0; magArm.position.y = -LC - gap / 2 + 0.5;
+  magFoot.position.y = -LC - gap - 0.1;
+}
+
+/* ---- reading markers (hairlines on the planks) ---- */
+function mkMarker(parent) {
+  const g = new THREE.Group(); g.visible = false; parent.add(g);
+  mk(bx(0.16, PLK_H - 0.1, 0.1), MAT.mark, g, 0, -PLK_H / 2, PLK_T / 2 + 0.06, { cast: false });
+  mk(new THREE.ConeGeometry(0.4, 0.9, 12), MAT.mark, g, 0, 0.75, 0, { cast: false, rot: [Math.PI, 0, 0] });
+  return g;
+}
+const markL = mkMarker(plankL), markR = mkMarker(plankR);
+
+/* ================= front panel: microsecond timer ================= */
+const PW = 1100, PH = Math.round(PW * PANEL_H / PANEL_W);
+const baseCanvas = document.createElement('canvas'); baseCanvas.width = PW; baseCanvas.height = PH;
+const panelCanvas = document.createElement('canvas'); panelCanvas.width = PW; panelCanvas.height = PH;
+const pctx = panelCanvas.getContext('2d');
+const panelTex = new THREE.CanvasTexture(panelCanvas); panelTex.anisotropy = maxAniso;
+panelMat.map = panelTex; panelMat.needsUpdate = true;
+
+const DIG_GAP = 16, WIN_PAD = 24;
+const WIN = { x: Math.round(0.24 * PW), y: Math.round(0.30 * PH), w: Math.round(0.48 * PW), h: Math.round(0.44 * PH) };
+function drawBase() {
+  const c = baseCanvas.getContext('2d');
+  c.fillStyle = '#50565b'; c.fillRect(0, 0, PW, PH);
+  for (let i = 0; i < 3000; i++) { c.fillStyle = 'rgba(' + (rand() < 0.5 ? '255,255,255' : '0,0,0') + ',' + rand() * 0.05 + ')'; c.fillRect(rand() * PW, rand() * PH, 2, 2); }
+  c.fillStyle = '#e8e6dc'; c.textBaseline = 'middle'; c.textAlign = 'center';
+  c.font = '600 26px "IBM Plex Sans", sans-serif';
+  c.fillText('МІКРОСЕКУНДОМІР', WIN.x + WIN.w / 2, WIN.y - 30);
+  c.font = '500 28px "IBM Plex Sans", sans-serif';
+  c.fillText('мкс', 0.80 * PW, WIN.y + WIN.h / 2);
+  c.font = '500 19px "IBM Plex Sans", sans-serif';
+  c.fillText('СКИД.', 0.10 * PW, 0.90 * PH); c.fillText('МЕРЕЖА', 0.88 * PW, 0.86 * PH);
+  c.fillStyle = '#e0762a'; c.beginPath(); c.arc(0.06 * PW, 0.10 * PH, 15, 0, 6.2832); c.fill();
+  c.fillStyle = '#0a0a0a'; c.fillRect(WIN.x - 10, WIN.y - 10, WIN.w + 20, WIN.h + 20);
+  c.fillStyle = '#120707'; c.fillRect(WIN.x, WIN.y, WIN.w, WIN.h);
+}
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+function digit(c, x, y, w, h, ch, lit) {
+  const t = w * 0.17, hh = h / 2, vh = hh - t * 1.25;
+  const R = {
+    a: [x + t, y, w - 2 * t, t], g: [x + t, y + hh - t / 2, w - 2 * t, t], d: [x + t, y + h - t, w - 2 * t, t],
+    f: [x, y + t * 0.9, t, vh], b: [x + w - t, y + t * 0.9, t, vh], e: [x, y + hh + t * 0.35, t, vh], c: [x + w - t, y + hh + t * 0.35, t, vh]
+  };
+  const on = lit && SEG[ch] ? SEG[ch] : '';
+  Object.keys(R).forEach(k => {
+    const l1 = on.indexOf(k) >= 0, r = R[k];
+    c.shadowBlur = l1 ? 14 : 0; c.shadowColor = '#ff3a28';
+    c.fillStyle = l1 ? '#ff4a35' : 'rgba(110,22,18,.45)';
+    c.fillRect(r[0], r[1], r[2], r[3]);
+  });
+  c.shadowBlur = 0;
+}
+function drawPanel(us, power) {
+  pctx.drawImage(baseCanvas, 0, 0);
+  const str = String(clamp(Math.round(us), 0, 9999)).padStart(4, '0');
+  const w = (WIN.w - WIN_PAD * 2 - DIG_GAP * 3) / 4, h = WIN.h - WIN_PAD * 2;
+  for (let i = 0; i < 4; i++) digit(pctx, WIN.x + WIN_PAD + i * (w + DIG_GAP), WIN.y + WIN_PAD, w, h, str[i], power);
+  panelTex.needsUpdate = true;
+}
+drawBase(); drawPanel(0, true);
+if (document.fonts && document.fonts.ready) {
+  Promise.all([document.fonts.load('600 20px "IBM Plex Sans"'), document.fonts.load('600 20px "IBM Plex Mono"')]).then(() => { drawBase(); panelDirty = true; }).catch(() => { });
+}
+let panelDirty = true;
+
+'use strict';
+/* ================= Part D: scene update, camera, interaction, UI ================= */
+const A1 = new THREE.Vector3(), A2 = new THREE.Vector3(), A3 = new THREE.Vector3(), A4 = new THREE.Vector3();
+const PR = new THREE.Vector3(), PL = new THREE.Vector3();
+function place() {
+  const D = Dof(), clay = S.ball === 'clay';
+  pivL.position.x = -D / 2; pivR.position.x = D / 2; mag.position.x = D / 2; mag.rotation.z = S.aB * DEG;
+  PR.set(D / 2 + LC * Math.sin(S.th[1]), HT - LC * Math.cos(S.th[1]), 0);
+  PL.set(-D / 2 + LC * Math.sin(S.th[0]), HT - LC * Math.cos(S.th[0]), 0);
+  ballR.position.copy(PR);
+  ballLs.visible = !clay; ballLc.visible = clay;
+  (clay ? ballLc : ballLs).position.copy(PL);
+  setThread(threads[0], A1.set(D / 2, HT, -ZB), PR); setThread(threads[1], A2.set(D / 2, HT, ZB), PR);
+  setThread(threads[2], A3.set(-D / 2, HT, -ZB), PL); setThread(threads[3], A4.set(-D / 2, HT, ZB), PL);
+  magLed.material.emissive.setHex(S.held ? 0x0d4a1a : 0x000000); magLed.material.color.setHex(S.held ? 0x2f9b3f : 0x2a2f2a);
+  plankR.position.x = D / 2; plankL.position.x = -D / 2;
+  armLayout(S.aB);
+  markL.visible = markR.visible = false;
+  if (S.res) {
+    const q = clay ? S.res.L : (S.readSide === 'R' ? S.res.R : S.res.L), m = q.s > 0 ? markR : markL;
+    m.visible = true; m.position.x = q.s * LC * Math.sin(q.exact * DEG) / Math.cos(PHI);
+  }
+}
+
+/* ---- camera ---- */
+const TARGET = new THREE.Vector3(0, 30, 0);
+const cam = { az: 22 * DEG, pol: 76 * DEG, r: 150 };
+const HOME = new THREE.Vector3(0, 30, 0), PANEL_AT = new THREE.Vector3(0, PANEL_CY, BD / 2), SCALE_AT = new THREE.Vector3(0, YJ - 1.6, 0);
+const VIEWS = { front: [0, 78, 150], side: [-90, 80, 150], other: [90, 80, 150], panel: [0, 86, 0], scale: [0, 88, 0] };
+let camAnim = null, aspect = 1.4;
+const fitK = () => (aspect < 1.15 ? 1.15 / aspect : 1);
+function applyCam() {
+  const s = Math.sin(cam.pol);
+  camera.position.set(TARGET.x + cam.r * s * Math.sin(cam.az), TARGET.y + cam.r * Math.cos(cam.pol), TARGET.z + cam.r * s * Math.cos(cam.az));
+  camera.lookAt(TARGET);
+}
+function goView(k) {
+  const v = VIEWS[k]; let to = v[0] * DEG; const from = cam.az;
+  to = from + ((((to - from) + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  const isPanel = k === 'panel';
+  const isScale = k === 'scale';
+  const rTo = isPanel ? clamp(24 / (0.536 * aspect), 24, 120) : isScale ? clamp(21 / (0.536 * aspect), 30, 120) : v[2] * fitK();
+  camAnim = { t0: performance.now(), from: { az: cam.az, pol: cam.pol, r: cam.r, tg: TARGET.clone() }, to: { az: to, pol: v[1] * DEG, r: rTo, tg: isPanel ? PANEL_AT : isScale ? SCALE_AT : HOME }, dur: 700 };
+  document.querySelectorAll('#views button[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k ? 'true' : 'false'));
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+cam.r = 150 * fitK(); applyCam();
+
+/* ---- picking and pointer handling ---- */
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function setNDC(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
+function pick(e) {
+  setNDC(e); raycaster.setFromCamera(ndc, camera);
+  const h = raycaster.intersectObjects(hot, false);
+  if (!h.length) return null;
+  const s = raycaster.intersectObjects(scene.children, true).find(i => i.object.material && i.object.material.visible !== false && !threads.includes(i.object));
+  if (s && s.distance < h[0].distance - 1.5 && s.object !== h[0].object && s.object !== h[0].object.userData.proxy && !hot.includes(s.object)) return null;
+  return h[0];
+}
+const ptrs = new Map(); let drag = null, panMode = false;
+const PAN_LIMIT = 60;
+function panBy(dx, dy) {
+  const k = 2 * cam.r * Math.tan(camera.fov * DEG / 2) / Math.max(1, stage.clientHeight);
+  camera.updateMatrixWorld();
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  TARGET.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  const off = TARGET.clone().sub(HOME), len = off.length();
+  if (len > PAN_LIMIT) TARGET.copy(HOME).addScaledVector(off, PAN_LIMIT / len);
+}
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+const planeZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), tmpP = new THREE.Vector3();
+function dragMagnet(e) {
+  setNDC(e); raycaster.setFromCamera(ndc, camera);
+  if (!raycaster.ray.intersectPlane(planeZ, tmpP)) return;
+  const dx = tmpP.x - Dof() / 2, dy = HT - tmpP.y;
+  if (dy < 5) return;
+  setAB(clamp(Math.round(Math.atan2(dx, dy) / DEG), AB_MIN, AB_MAX));
+}
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  camAnim = null;
+  if (ptrs.size === 2) { const a = Array.from(ptrs.values()); drag = { type: 'pinch', d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), r0: cam.r, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; return; }
+  if (e.button === 2 || e.button === 1 || e.shiftKey) { drag = { type: 'pan', x: e.clientX, y: e.clientY }; canvas.classList.add('panning'); e.preventDefault(); return; }
+  const h = pick(e);
+  if (h) drag = { type: 'hot', act: h.object.userData.act, x0: e.clientX, y0: e.clientY, moved: false };
+  else if (panMode) { drag = { type: 'pan', x: e.clientX, y: e.clientY }; canvas.classList.add('panning'); }
+  else drag = { type: 'orbit', x: e.clientX, y: e.clientY };
+  canvas.classList.add('grabbing');
+});
+canvas.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!drag) { canvas.classList.toggle('pointing', !!pick(e)); return; }
+  if (drag.type === 'pinch') {
+    const a = Array.from(ptrs.values());
+    if (a.length === 2) {
+      cam.r = clamp(drag.r0 * drag.d0 / Math.max(10, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y)), 18, 420);
+      const mx = (a[0].x + a[1].x) / 2, my = (a[0].y + a[1].y) / 2;
+      panBy(mx - drag.mx, my - drag.my); drag.mx = mx; drag.my = my;
+    }
+  }
+  else if (drag.type === 'pan') { panBy(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; }
+  else if (drag.type === 'orbit') { cam.az -= (e.clientX - drag.x) * 0.006; cam.pol = clamp(cam.pol - (e.clientY - drag.y) * 0.005, 0.2, 1.52); drag.x = e.clientX; drag.y = e.clientY; }
+  else if (drag.type === 'hot') {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) drag.moved = true;
+    if (drag.moved && drag.act === 'magnet') dragMagnet(e);
+  }
+});
+function endPtr(e) {
+  ptrs.delete(e.pointerId);
+  if (drag && drag.type === 'hot' && !drag.moved && e.type === 'pointerup') {
+    const h = pick(e);
+    if (h && h.object.userData.act === drag.act) doAct(drag.act);
+  }
+  if (ptrs.size === 0) { drag = null; canvas.classList.remove('grabbing'); canvas.classList.remove('panning'); }
+  else if (ptrs.size === 1 && drag && drag.type === 'pinch') { const p = Array.from(ptrs.values())[0]; drag = { type: 'orbit', x: p.x, y: p.y }; }
+}
+canvas.addEventListener('pointerup', endPtr);
+canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('pointerleave', () => canvas.classList.remove('pointing'));
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.r = clamp(cam.r * Math.exp(e.deltaY * 0.0012), 18, 420); camAnim = null; }, { passive: false });
+document.querySelectorAll('#views button[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
+
+/* ---- actions ---- */
+let toastTimer = 0;
+function toast(msg) { $('toast').textContent = msg; clearTimeout(toastTimer); if (msg) toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 6000); }
+function press(name) { if (btnMeshes[name]) btnMeshes[name].userData.press = performance.now() + 160; }
+function doFire() {
+  if (!S.held) { toast('Кулі ще рухаються. Поверніть праву кулю до електромагніта.'); return; }
+  release(); toast('');
+}
+function doReset() { resetBalls(); toast(''); }
+function doAct(act) {
+  if (act === 'power') { press('power'); S.power = !S.power; }
+  else if (act === 'treset') { press('treset'); S.timerUs = 0; }
+  else if (act === 'magnet' || act === 'ball') { if (S.held) doFire(); else doReset(); }
+}
+function setAB(v) {
+  S.aB = v; $('aB').value = v; $('aBVal').textContent = v + '°';
+  resetBalls();
+}
+function setBall(b) {
+  S.ball = b; resetBalls(); toast('');
+  document.querySelectorAll('#ballSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b ? 'true' : 'false'));
+  $('readRow').hidden = b === 'clay';
+}
+$('btnFire').addEventListener('click', doFire);
+$('btnReset').addEventListener('click', doReset);
+$('aB').addEventListener('input', e => setAB(+e.target.value));
+document.querySelectorAll('#ballSeg button').forEach(b => b.addEventListener('click', () => setBall(b.dataset.b)));
+document.querySelectorAll('#readSeg button').forEach(b => b.addEventListener('click', () => {
+  S.readSide = b.dataset.s;
+  document.querySelectorAll('#readSeg button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+}));
+document.querySelectorAll('#scaleSeg button').forEach(b => b.addEventListener('click', () => {
+  S.scale = +b.dataset.k; document.querySelectorAll('#scaleSeg button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+}));
+$('btnWeigh').addEventListener('click', () => { doWeigh(); toast('Кулі зважено на технічних терезах.'); });
+$('btnLen').addEventListener('click', () => { doLen(); toast('Довжину підвісу виміряно лінійкою.'); });
+
+/* ---- recording ---- */
+function record() {
+  if (!S.res) { toast('Спочатку відпустіть кулю й дочекайтесь, поки куля дійде до найбільшого відхилення.'); return; }
+  const clay = S.ball === 'clay', M = S.meas;
+  if (M.l == null || M.m1 == null || (clay ? M.mc : M.m2) == null) { toast('Спочатку зважте кулі й виміряйте довжину підвісу l (блок «Підготовка»).'); return; }
+  const J = clay ? JC : JE, empty = clay ? !J.r.length : (!J.r1.length && !J.r2.length);
+  if (!empty && (J.aB !== S.aB || J.l !== M.l)) { toast('У таблиці αB = ' + J.aB + '°. Задайте такий самий кут або очистіть таблиці.'); return; }
+  const side = clay ? 'C' : S.readSide;
+  if (S.res.rec[side]) { toast('Цей відлік уже записано. Виконайте новий удар.'); return; }
+  const q = side === 'R' ? S.res.R : side === 'L' ? S.res.L : S.res.C, list = clay ? J.r : (side === 'R' ? J.r1 : J.r2);
+  if (list.length >= MAX_ROWS) { toast('Уже ' + MAX_ROWS + ' значень. Очистіть таблиці, щоб продовжити.'); return; }
+  if (empty) { J.l = M.l; J.m1 = M.m1; J.m2 = clay ? M.mc : M.m2; J.aB = S.aB; }
+  list.push({ deg: q.deg, s: q.s });
+  S.res.rec[side] = true;
+  toast('Записано: ' + (clay ? 'α' : side === 'R' ? 'α₁' : 'α₂') + ' = ' + dec(q.deg, 1) + '°.');
+  renderTables();
+}
+$('btnRec').addEventListener('click', record);
+
+/* ---- journal tables ---- */
+function fillTable(tbl, defs, cols, nDel, onDel) {
+  tbl.textContent = '';
+  const hr = tbl.createTHead().insertRow();
+  const h0 = document.createElement('th'); h0.textContent = '№'; hr.appendChild(h0);
+  for (let i = 0; i < cols; i++) {
+    const th = document.createElement('th'); th.textContent = String(i + 1);
+    if (i < nDel) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'del'; b.textContent = '×'; b.setAttribute('aria-label', 'Видалити вимірювання ' + (i + 1));
+      b.addEventListener('click', () => onDel(i)); th.appendChild(b);
+    }
+    hr.appendChild(th);
+  }
+  const tb = tbl.createTBody();
+  defs.forEach(d => {
+    const tr = tb.insertRow(); tr.insertCell().textContent = d.l;
+    for (let i = 0; i < cols; i++) { const v = d.f(i); tr.insertCell().textContent = v == null ? '' : v; }
+  });
+}
+function renderTables() {
+  /* elastic */
+  const n1 = JE.r1.length, n2 = JE.r2.length, nmax = Math.max(n1, n2), np = jePairs();
+  const hasE = nmax > 0;
+  const vE = hasE ? uOf(JE.aB, JE.l) : 0;
+  $('capEA').textContent = hasE ? 'l = ' + dec(JE.l, 4) + ' м,   m₁ = ' + dec(JE.m1, 4) + ' кг,   m₂ = ' + dec(JE.m2, 4) + ' кг,   αB = ' + JE.aB + '°' : 'l, m₁, m₂, αB — після першого запису';
+  fillTable($('tblEA'), [
+    { l: 'αB, °', f: i => (i < nmax ? String(JE.aB) : null) },
+    { l: 'α₁, °', f: i => (i < n1 ? dec(JE.r1[i].deg, 1) : null) },
+    { l: 'α₂, °', f: i => (i < n2 ? dec(JE.r2[i].deg, 1) : null) },
+    { l: 'υ₁, м/с', f: i => (i < nmax ? dec(vE, 3) : null) },
+    { l: 'u₁, м/с', f: i => (i < n1 ? dec(uOf(JE.r1[i].deg, JE.l), 3) : null) },
+    { l: 'u₂, м/с', f: i => (i < n2 ? dec(uOf(JE.r2[i].deg, JE.l), 3) : null) }
+  ], Math.max(MIN_COLS, nmax), nmax, i => { if (i < JE.r1.length) JE.r1.splice(i, 1); if (i < JE.r2.length) JE.r2.splice(i, 1); renderTables(); });
+  const eE = epsListE(), stE = stat(eE);
+  fillTable($('tblEB'), [
+    { l: 'εᵢ', f: i => (i < np ? dec(eE[i], 3) : null) },
+    { l: 'Δεᵢ', f: i => (i < np ? dec(stE.d[i], 3) : null) },
+    { l: 'Δεᵢ², 10⁻⁴', f: i => (i < np ? dec(stE.d2[i] * 1e4, 2) : null) }
+  ], Math.max(MIN_COLS, np), 0);
+  $('sumEB').innerHTML = stE ? '<span>⟨ε⟩ = <b>' + dec(stE.mean, 3) + '</b></span>' + (stE.n > 1 ? '<span>S<sub>ε</sub> = <b>' + dec(stE.S, 4) + '</b></span><span>Δε = <b>' + dec(stE.delta, 3) + '</b></span><span>E = <b>' + dec(stE.E, 1) + ' %</b></span>' : '<span>Для оцінки похибки потрібно щонайменше 2 пари відліків.</span>') : '';
+  /* inelastic */
+  const nc = JC.r.length, hasC = nc > 0, vC = hasC ? uOf(JC.aB, JC.l) : 0;
+  $('capCA').textContent = hasC ? 'l = ' + dec(JC.l, 4) + ' м,   m₁ = ' + dec(JC.m1, 4) + ' кг,   m₂ = ' + dec(JC.m2, 4) + ' кг,   αB = ' + JC.aB + '°' : 'l, m₁, m₂, αB — після першого запису';
+  fillTable($('tblCA'), [
+    { l: 'αB, °', f: i => (i < nc ? String(JC.aB) : null) },
+    { l: 'α, °', f: i => (i < nc ? dec(JC.r[i].deg, 1) : null) },
+    { l: 'υ₁, м/с', f: i => (i < nc ? dec(vC, 3) : null) },
+    { l: 'u, м/с', f: i => (i < nc ? dec(uOf(JC.r[i].deg, JC.l), 3) : null) }
+  ], Math.max(MIN_COLS, nc), nc, i => { JC.r.splice(i, 1); renderTables(); });
+  const eC = epsListC(), stC = stat(eC);
+  fillTable($('tblCB'), [
+    { l: 'εᵢ', f: i => (i < nc ? dec(eC[i], 3) : null) },
+    { l: 'Δεᵢ', f: i => (i < nc ? dec(stC.d[i], 3) : null) },
+    { l: 'Δεᵢ², 10⁻⁴', f: i => (i < nc ? dec(stC.d2[i] * 1e4, 2) : null) }
+  ], Math.max(MIN_COLS, nc), 0);
+  $('sumCB').innerHTML = stC ? '<span>⟨ε⟩ = <b>' + dec(stC.mean, 3) + '</b></span>' + (stC.n > 1 ? '<span>S<sub>ε</sub> = <b>' + dec(stC.S, 4) + '</b></span><span>Δε = <b>' + dec(stC.delta, 3) + '</b></span><span>E = <b>' + dec(stC.E, 1) + ' %</b></span>' : '<span>Для оцінки похибки потрібно щонайменше 2 вимірювання.</span>') : '';
+  renderProc(stE, stC);
+}
+$('btnClearE').addEventListener('click', () => { JE.r1 = []; JE.r2 = []; JE.l = JE.m1 = JE.m2 = JE.aB = null; renderTables(); toast(''); });
+$('btnClearC').addEventListener('click', () => { JC.r = []; JC.l = JC.m1 = JC.m2 = JC.aB = null; renderTables(); toast(''); });
+
+/* ---- processing tab ---- */
+function cmpTable(tbl, rows) {
+  tbl.textContent = '';
+  const hr = tbl.createTHead().insertRow();
+  ['Величина', 'Теорія', 'Дослід', 'Розбіжність'].forEach(t => { const th = document.createElement('th'); th.textContent = t; hr.appendChild(th); });
+  const tb = tbl.createTBody();
+  rows.forEach(r => { const tr = tb.insertRow(); r.forEach(c => { tr.insertCell().textContent = c; }); });
+}
+const pct = (e, t) => (Math.abs(t) > 1e-12 ? dec((e - t) / Math.abs(t) * 100, 1) + ' %' : '—');
+function renderProc(stE, stC) {
+  $('pEn').textContent = String(jePairs()); $('pCn').textContent = String(jcPairs());
+  $('pEm').textContent = stE ? dec(stE.mean, 3) : '—'; $('pEd').textContent = stE && stE.delta != null ? dec(stE.delta, 3) : '—'; $('pEe').textContent = stE && stE.E != null ? dec(stE.E, 1) : '—';
+  $('pCm').textContent = stC ? dec(stC.mean, 3) : '—'; $('pCd').textContent = stC && stC.delta != null ? dec(stC.delta, 3) : '—'; $('pCe').textContent = stC && stC.E != null ? dec(stC.E, 1) : '—';
+  const need = [];
+  if (jePairs() < 5) need.push('пружний: ' + jePairs() + ' з 5 пар');
+  if (jcPairs() < 5) need.push('непружний: ' + jcPairs() + ' з 5');
+  $('procNote').textContent = need.length ? 'Рекомендовано не менше 5 вимірювань (' + need.join(', ') + ').' : '';
+  const mE = momentumE(), mC = momentumC();
+  cmpTable($('cmpE'), mE ? [
+    ['υ₁, м/с (з αB)', '', dec(mE.v1, 3), ''],
+    ['u₁, м/с', dec(mE.u1t, 3), dec(mE.u1e, 3), pct(mE.u1e, mE.u1t)],
+    ['u₂, м/с', dec(mE.u2t, 3), dec(mE.u2e, 3), pct(mE.u2e, mE.u2t)],
+    ['p₀ = m₁υ₁, кг·м/с', '', dec(mE.p0, 4), ''],
+    ['p′ = m₁u₁ + m₂u₂, кг·м/с', dec(mE.p0, 4), dec(mE.p1, 4), pct(mE.p1, mE.p0)]
+  ] : [['Немає даних. Потрібні відліки α₁ та α₂.', '', '', '']]);
+  cmpTable($('cmpC'), mC ? [
+    ['υ₁, м/с (з αB)', '', dec(mC.v1, 3), ''],
+    ['u, м/с', dec(mC.ut, 3), dec(mC.ue, 3), pct(mC.ue, mC.ut)],
+    ['p₀ = m₁υ₁, кг·м/с', '', dec(mC.p0, 4), ''],
+    ['p′ = (m₁ + m₂)u, кг·м/с', dec(mC.p0, 4), dec(mC.p1, 4), pct(mC.p1, mC.p0)]
+  ] : [['Немає даних. Потрібні відліки α.', '', '', '']]);
+  drawCharts();
+}
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function niceStep(v) { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }
+function drawEps(cv, wrap, empty, vals, stat1, ref) {
+  const has = vals.length > 0;
+  empty.hidden = has; cv.hidden = !has;
+  if (!has || S.tab !== 'calc') return;
+  const w = Math.max(240, wrap.clientWidth), h = Math.round(Math.max(230, Math.min(320, w * 0.56)));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const ink = cssVar('--ink'), muted = cssVar('--muted'), line = cssVar('--line'), accent = cssVar('--accent'), surf = cssVar('--surface');
+  const lo = Math.max(0, Math.floor((Math.min.apply(null, vals.concat([ref])) - 0.1) * 10) / 10), hi = Math.max(1.0, Math.ceil((Math.max.apply(null, vals.concat([ref])) + 0.05) * 10) / 10);
+  const L = 50, R = 14, T = 12, B = 44, PWd = w - L - R, PHt = h - T - B;
+  const N = Math.max(5, vals.length), X = i => L + (i - 0.5) / N * PWd, Y = y => T + PHt - (y - lo) / (hi - lo) * PHt;
+  c.font = '11px "IBM Plex Mono", monospace'; c.textBaseline = 'middle';
+  const step = niceStep((hi - lo) / 5);
+  for (let y = Math.ceil(lo / step) * step; y <= hi + 1e-9; y += step) {
+    c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(y)); c.lineTo(L + PWd, Y(y)); c.stroke();
+    c.fillStyle = muted; c.textAlign = 'right'; c.fillText(dec(y, step < 0.1 ? 2 : 1), L - 7, Y(y));
+  }
+  for (let i = 1; i <= N; i++) { c.fillStyle = muted; c.textAlign = 'center'; c.fillText(String(i), X(i), T + PHt + 14); }
+  c.strokeStyle = muted; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, T); c.lineTo(L, T + PHt); c.lineTo(L + PWd, T + PHt); c.stroke();
+  c.font = '12px "IBM Plex Sans", sans-serif'; c.fillStyle = ink; c.textAlign = 'center';
+  c.fillText('Номер вимірювання', L + PWd / 2, h - 10);
+  c.save(); c.translate(12, T + PHt / 2); c.rotate(-Math.PI / 2); c.fillText('ε', 0, 0); c.restore();
+  if (stat1 && stat1.delta != null) { c.fillStyle = accent; c.globalAlpha = 0.14; c.fillRect(L, Y(stat1.mean + stat1.delta), PWd, Y(stat1.mean - stat1.delta) - Y(stat1.mean + stat1.delta)); c.globalAlpha = 1; }
+  c.save(); c.setLineDash([6, 5]); c.strokeStyle = muted; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, Y(ref)); c.lineTo(L + PWd, Y(ref)); c.stroke(); c.restore();
+  c.strokeStyle = accent; c.lineWidth = 2; c.beginPath(); c.moveTo(L, Y(stat1.mean)); c.lineTo(L + PWd, Y(stat1.mean)); c.stroke();
+  vals.forEach((v, i) => { c.fillStyle = accent; c.strokeStyle = surf; c.lineWidth = 1.5; c.beginPath(); c.arc(X(i + 1), Y(v), 4.5, 0, 6.2832); c.fill(); c.stroke(); });
+}
+function drawCharts() {
+  const eE = epsListE(), eC = epsListC();
+  drawEps($('chartE'), $('chartEWrap'), $('chartEEmpty'), eE, stat(eE), 1);
+  drawEps($('chartC'), $('chartCWrap'), $('chartCEmpty'), eC, stat(eC), JC.m1 ? JC.m1 / (JC.m1 + JC.m2) : 0.5);
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(drawCharts); ro.observe($('chartEWrap')); ro.observe($('chartCWrap')); }
+new MutationObserver(drawCharts).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', drawCharts); }
+
+/* ---- UI refresh ---- */
+function updateUI() {
+  const clay = S.ball === 'clay', M = S.meas;
+  $('pM1').textContent = M.m1 == null ? '—' : dec(M.m1 * 1000, 1);
+  $('pM2').textContent = M.m2 == null ? '—' : dec(M.m2 * 1000, 1);
+  $('pMC').textContent = M.mc == null ? '—' : dec(M.mc * 1000, 1);
+  $('pL').textContent = M.l == null ? '—' : dec(M.l, 4);
+  $('rAB').textContent = String(S.aB);
+  $('rUs').textContent = S.power ? String(S.timerUs) : '—';
+  let rd = '—';
+  if (S.res) rd = dec((clay ? S.res.C : S.readSide === 'R' ? S.res.R : S.res.L).deg, 1);
+  $('rRead').textContent = rd;
+  const J = clay ? JC : JE;
+  $('rN').textContent = clay ? String(JC.r.length) : JE.r1.length + ' / ' + JE.r2.length;
+  $('rNsub').textContent = clay ? 'α' : 'α₁ / α₂';
+  $('btnRec').textContent = clay ? 'Записати відлік α у таблицю 1в' : 'Записати відлік ' + (S.readSide === 'R' ? 'α₁' : 'α₂') + ' у таблицю 1а';
+  let txt = 'Куля утримується електромагнітом, αB = ' + S.aB + '°', kind = 'idle';
+  if (!S.held && !S.coll) { txt = 'Куля летить до удару'; kind = 'run'; }
+  else if (S.coll && !S.res) { txt = 'Удар! Кулі розходяться'; kind = 'run'; }
+  else if (S.res) { txt = 'Відлік готовий: зніміть кут за шкалою'; kind = 'run'; }
+  $('chipText').textContent = txt; $('chip').dataset.s = kind;
+}
+
+/* ---- main loop ---- */
+let last = performance.now(), uiT = 0, panT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dtReal = Math.min(0.05, (now - last) / 1000); last = now;
+  if (document.hidden) return;
+  step(dtReal);
+  if (S.tab !== 'exp') return;
+  if (camAnim) {
+    const k = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    cam.az = camAnim.from.az + (camAnim.to.az - camAnim.from.az) * e; cam.pol = camAnim.from.pol + (camAnim.to.pol - camAnim.from.pol) * e; cam.r = camAnim.from.r + (camAnim.to.r - camAnim.from.r) * e;
+    TARGET.lerpVectors(camAnim.from.tg, camAnim.to.tg, e);
+    if (k >= 1) camAnim = null;
+  }
+  applyCam();
+  place();
+  Object.keys(btnMeshes).forEach(k => {
+    const m = btnMeshes[k], pr = now < (m.userData.press || 0) || (k === 'power' && S.power);
+    m.position.z = m.userData.z0 - (pr ? 0.3 : 0);
+  });
+  redMat.emissive.setHex(S.power ? 0x5a1109 : 0x000000);
+  ledMat.emissive.setHex(S.power ? 0x2fd05a : 0x000000); ledMat.color.setHex(S.power ? 0x2fd05a : 0x1f5a2c);
+  panT += dtReal; uiT += dtReal;
+  if (panT > 0.08 || panelDirty) { panT = 0; panelDirty = false; drawPanel(S.timerUs, S.power); }
+  if (uiT > 0.1) { uiT = 0; updateUI(); }
+  renderer.render(scene, camera);
+  updateTags();
+}
+requestAnimationFrame(frame);
+renderTables(); updateUI();
+
+/* ---- tabs ---- */
+const TABS = ['exp', 'log', 'calc', 'theory'];
+function showTab(k, focus) {
+  S.tab = k;
+  TABS.forEach(id => {
+    const on = id === k, t = $('tab-' + id);
+    t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1;
+    $('pane-' + id).hidden = !on;
+    if (on && focus) t.focus();
+  });
+  if (k === 'exp') { resize(); last = performance.now(); }
+  if (k === 'calc') drawCharts();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
+$('tabs').addEventListener('keydown', e => {
+  const i = TABS.indexOf(S.tab); let n = -1;
+  if (e.key === 'ArrowRight') n = (i + 1) % TABS.length;
+  else if (e.key === 'ArrowLeft') n = (i + TABS.length - 1) % TABS.length;
+  else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = TABS.length - 1;
+  if (n >= 0) { e.preventDefault(); showTab(TABS[n], true); }
+});
+
+/* ---- labels ("Підписи") ---- */
+const PARTS = [
+  { n: '1', name: 'Вороток затискача підвісу', at: anchor(pivR, 0, 6.2, 0) },
+  { n: '2', name: 'Пристрій для встановлення відстані між кулями (затискачі підвісів)', at: anchor(colG, 0, HT + 4.4, -1.5) },
+  { n: '3', name: 'Шкали вимірювання кутів', at: anchor(plankL, -10.5, -1.0, 0.6) },
+  { n: '4', name: 'Електромагніт', at: anchor(mag, MX + 1.7, -LC + 1.8, 1.0) },
+  { n: '5', name: 'Вороток регулювання сили електромагніта', at: anchor(magKnob, 1.4, 1.0, 0) },
+  { n: '6', name: 'Мікросекундомір', at: onPanel((WIN.x + WIN.w / 2) / PW, (WIN.y + WIN.h / 2) / PH) },
+  { n: 'А', name: 'Права (мала) куля m₁', at: anchor(ballR, 0, 0, R1 + 0.1) },
+  { n: 'Б', name: 'Ліва куля m₂ (сталева або пластилінова)', get: () => (S.ball === 'clay' ? ballLcA : ballLsA) },
+  { n: 'В', name: 'Біфілярні підвіси куль', at: anchor(threads[3], 0, 0, 0.3) },
+  { n: 'Г', name: 'Колонка', at: anchor(colG, 0, BT + 24, COL_Z + 1.4) },
+  { n: 'Д', name: 'Кнопка МЕРЕЖА', at: onPanel(0.88, 0.58) },
+  { n: 'Е', name: 'Кнопка СКИДАННЯ', at: onPanel(0.10, 0.74) }
+];
+const ballLsA = anchor(ballLs, 0, 0, R2 + 0.1), ballLcA = anchor(ballLc, 0, 0, RC + 0.1);
+let tagsOn = false, hlIdx = -1;
+function setHl(i) { hlIdx = i; PARTS.forEach((p, k) => { p.el.classList.toggle('on', k === i); p.li.classList.toggle('on', k === i); }); }
+PARTS.forEach((p, k) => {
+  const el = document.createElement('div'); el.className = 'tag'; el.textContent = p.n; el.title = p.n + ' — ' + p.name;
+  el.addEventListener('mouseenter', () => setHl(k)); el.addEventListener('mouseleave', () => setHl(-1));
+  el.addEventListener('click', () => setHl(hlIdx === k ? -1 : k));
+  $('tags').appendChild(el); p.el = el;
+  const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span');
+  b.textContent = p.n; t.textContent = p.name; li.appendChild(b); li.appendChild(t);
+  li.addEventListener('mouseenter', () => setHl(k)); li.addEventListener('mouseleave', () => setHl(-1));
+  li.addEventListener('click', () => setHl(hlIdx === k ? -1 : k));
+  $('legendList').appendChild(li); p.li = li;
+});
+const tmpV = new THREE.Vector3();
+function updateTags() {
+  if (!tagsOn) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  PARTS.forEach(p => {
+    (p.get ? p.get() : p.at).getWorldPosition(tmpV); tmpV.project(camera);
+    const vis = tmpV.z > -1 && tmpV.z < 1;
+    p.el.hidden = !vis;
+    if (vis) p.el.style.transform = 'translate(' + ((tmpV.x * 0.5 + 0.5) * w).toFixed(1) + 'px,' + ((-tmpV.y * 0.5 + 0.5) * h).toFixed(1) + 'px) translate(-50%,-50%)';
+  });
+}
+$('btnTags').addEventListener('click', () => {
+  tagsOn = !tagsOn;
+  $('btnTags').setAttribute('aria-pressed', tagsOn ? 'true' : 'false');
+  $('tags').hidden = !tagsOn; $('legend3d').hidden = !tagsOn;
+  if (!tagsOn) setHl(-1); else updateTags();
+});
+
+/* ---- photo viewer ---- */
+let lbFrom = null;
+function lbOpen(btn) {
+  lbFrom = btn;
+  $('lbImg').src = btn.dataset.src; $('lbImg').alt = btn.querySelector('img').alt; $('lbCap').textContent = btn.dataset.cap;
+  $('lb').hidden = false; $('lbClose').focus();
+}
+function lbClose() { $('lb').hidden = true; $('lbImg').removeAttribute('src'); if (lbFrom) lbFrom.focus(); }
+document.querySelectorAll('.ph').forEach(b => b.addEventListener('click', () => lbOpen(b)));
+$('lbClose').addEventListener('click', lbClose);
+$('lb').addEventListener('click', e => { if (e.target === $('lb')) lbClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lb').hidden) lbClose(); });
+
+</script>
+
+
+</body></html>

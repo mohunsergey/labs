@@ -168,11 +168,10 @@ td.fig{font-weight:600;font-size:15px}
           <button class="btn small vb" data-cam="plat">Платформи</button>
           <button class="btn small vb" data-cam="timer">Секундомір</button>
           <button class="btn small vb" data-cam="rings">Перевантажки</button>
-          <button class="btn small vb" id="panBtn" aria-pressed="false">Зсув: ні</button>
           <button class="btn small vb" data-cam="main">Скинути вигляд</button>
           <button class="btn small vb" id="labelsBtn" aria-pressed="true">Підписи: так</button>
         </div>
-        <div class="vhint">Обертання: перетягніть сцену · зсув: права кнопка миші, Shift + перетягування, два пальці або кнопка «Зсув» · масштаб: коліщатко або щипок · правий вантаж і платформи можна тягнути вгору-вниз · клік по перевантажку переміщає його · червона кнопка секундоміра запускає дослід · клік по підпису ховає його</div>
+        <div class="vhint">Обертання: перетягніть сцену · зсув: права кнопка миші, Shift + перетягування або два пальці · масштаб: коліщатко або щипок · правий вантаж і платформи можна тягнути вгору-вниз · клік по перевантажку переміщає його · червона кнопка секундоміра запускає дослід · клік по підпису ховає його</div>
         <div class="toast" id="toast" role="status"></div>
         <div class="nogl">3D-сцена недоступна у цьому браузері (потрібен WebGL). Керування, секундомір і журнал працюють у панелі справа.</div>
       </div>
@@ -1094,7 +1093,6 @@ function bind(){
   $('#resetBtn').addEventListener('click',function(){if(S.state!=='running')resetRun(false);});
   $('#recBtn').addEventListener('click',recordRun);
   $('#clearLog').addEventListener('click',function(){S.log={I:[],II:[],III:[],IV:[]};renderLog();renderCalc();sync();toast('Журнал очищено.');});
-  $('#panBtn').addEventListener('click',function(){panMode=!panMode;this.textContent='Зсув: '+(panMode?'так':'ні');this.setAttribute('aria-pressed',String(panMode));this.classList.toggle('on',panMode);toast(panMode?'Режим зсуву: перетягніть сцену, щоб змістити модель.':'Режим обертання.');});
   Array.prototype.forEach.call(document.querySelectorAll('[data-cam]'),function(b){b.addEventListener('click',function(){setCamPreset(b.dataset.cam);});});
   $('#labelsBtn').addEventListener('click',function(){
     S.labels=!S.labels;if(S.labels)tagData.forEach(function(t){t.hid=false;});

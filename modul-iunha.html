@@ -110,8 +110,11 @@ tr.empty td{color:var(--muted);text-align:center}
 .final{font:500 clamp(18px,3vw,24px) var(--font-num);color:var(--accent);padding:12px 0}
 canvas.plot{width:100%;height:300px;display:block}
 /* theory */
-.theory{display:flex;flex-direction:column;gap:16px;max-width:860px}
-.theory p{max-width:70ch}
+.theory{display:block}
+.theory>.card{margin-bottom:16px;break-inside:avoid}
+@media (min-width:900px){.theory{column-count:2;column-gap:16px}}
+.theory p,.theory li{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto}
+.theory .hint,.theory td,.theory th{text-align:left;hyphens:manual}
 .eq{display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:8px;padding:10px 16px;margin:8px 0;font-size:17px;font-family:'IBM Plex Serif',Georgia,serif;font-style:italic}
 .eq .n{font:400 13px var(--font-num);font-style:normal;color:var(--muted)}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 3px}
@@ -272,7 +275,7 @@ canvas.plot{width:100%;height:300px;display:block}
   </section>
 
   <!-- ТЕОРІЯ -->
-  <section id="p-theory" role="tabpanel" aria-labelledby="tab-theory" class="theory" hidden>
+  <section id="p-theory" role="tabpanel" aria-labelledby="tab-theory" class="theory" lang="uk" hidden>
     <div class="card">
       <h2>Мета й прилади</h2>
       <p style="margin-top:8px">Прилади й матеріали: досліджувана дротина, лінійка, вантажі, установка для визначення модуля Юнга з двома мікроскопами.</p>
@@ -286,7 +289,9 @@ canvas.plot{width:100%;height:300px;display:block}
     </div>
     <div class="card">
       <h2>Закон Гука і модуль Юнга</h2>
-      <p style="margin-top:8px">При пружній деформації розтягу нормальна напруга прямо пропорційна відносному видовженню:</p>
+      <p style="margin-top:8px">Гук експериментально встановив, що напруга в пружно деформованому тілі прямо пропорційна відносній деформації:</p>
+      <div class="eq"><span>σ = kε</span><span class="n">(2)</span></div>
+      <p>Для деформації розтягу (стиску) однорідного стержня при пружній деформації нормальна напруга прямо пропорційна відносному видовженню:</p>
       <div class="eq"><span>σ = Eε</span><span class="n">(3)</span></div>
       <div class="eq"><span><span class="fr"><span>F<sub>пр</sub></span><span>S</span></span> = E <span class="fr"><span>Δl</span><span>l₀</span></span></span><span class="n">(4)</span></div>
       <p>Коефіцієнт E залежить від матеріалу й називається модулем пружності, або модулем Юнга. Для даної речовини й даних умов він сталий. Звідси:</p>

@@ -1,0 +1,1635 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 0;padding:7px 14px;background:#1A2225;color:#fff;border:1px solid #6b7b80;border-radius:6px;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,Arial,sans-serif;text-decoration:none">← На головну</a>
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Густина твердих тіл і рідин</title>
+<style>
+/* Розкладка: сцена ліворуч, панель керування праворуч; під нею журнал, обробка й теорія на тих самих вкладках */
+:root {
+  --bg: #eef1f4; --surface: #ffffff; --surface2: #f4f6f8; --ink: #15202b; --muted: #566472; --line: #d3dae1;
+  --brass: #d9a400; --brass-ink: #3d2d00; --accent: #8a5d00; --ok: #1d7448; --bad: #b3261e; --info: #245a9c;
+  --okbg: #e3f3ea; --badbg: #fbe7e5; --warnbg: #fff3d1; --tipbg: #e6eefb;
+  --f-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e141a; --surface: #172029; --surface2: #1e2935; --ink: #e6ecf2; --muted: #9aa8b6; --line: #2b3a48;
+    --brass: #e3ad0a; --brass-ink: #261b00; --accent: #f0b429; --ok: #56c58a; --bad: #ff8f86; --info: #8db9f2;
+    --okbg: #14301f; --badbg: #3a1a18; --warnbg: #3a2f10; --tipbg: #16263d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e141a; --surface: #172029; --surface2: #1e2935; --ink: #e6ecf2; --muted: #9aa8b6; --line: #2b3a48;
+  --brass: #e3ad0a; --brass-ink: #261b00; --accent: #f0b429; --ok: #56c58a; --bad: #ff8f86; --info: #8db9f2;
+  --okbg: #14301f; --badbg: #3a1a18; --warnbg: #3a2f10; --tipbg: #16263d; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 40px; min-height: 100vh;
+}
+.wrap { max-width: 1560px; margin: 0 auto; }
+h1, h2, h3 { margin: 0; line-height: 1.25; text-wrap: balance; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+sub, sup { line-height: 0; }
+
+/* шапка */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin-bottom: 14px; }
+.kicker { font: 500 11px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+h1 { font-size: clamp(16px, 2.2vw, 21px); font-weight: 600; max-width: 62ch; }
+#tabs { display: flex; gap: 2px; background: var(--surface2); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+#tabs button { font: 500 13px var(--f-body); border: 0; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 6px; cursor: pointer; }
+#tabs button:hover { color: var(--ink); }
+#tabs button.on { background: var(--brass); color: var(--brass-ink); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+/* дослід */
+.exp { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 14px; align-items: start; }
+.stage { position: relative; height: clamp(520px, calc(100vh - 118px), 880px); border-radius: 8px; overflow: hidden; background: #e9e6df; border: 1px solid var(--line); touch-action: none; }
+#gl { display: block; width: 100%; height: 100%; cursor: grab; }
+.hud { position: absolute; left: 12px; top: 10px; display: flex; flex-direction: column; gap: 2px; padding: 7px 11px; border-radius: 6px; background: rgba(21,32,43,.78); color: #fff; pointer-events: none; max-width: calc(100% - 190px); }
+.hud b { font: 500 12px var(--f-body); }
+.hud span { font: 400 11px var(--f-mono); opacity: .8; }
+.views { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
+.views button { font: 500 12px var(--f-body); border: 0; border-radius: 5px; padding: 6px 9px; background: rgba(21,32,43,.78); color: #fff; cursor: pointer; }
+.views button:hover { background: rgba(21,32,43,.95); }
+.loupeWrap { position: absolute; left: 10px; right: 10px; bottom: 10px; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.28); border: 1px solid rgba(0,0,0,.25); background: #cfd5db; }
+#loupe { display: block; width: 100%; }
+.toast { position: absolute; left: 50%; top: 58px; transform: translate(-50%, -8px); max-width: min(560px, calc(100% - 24px)); padding: 9px 14px; border-radius: 6px; background: #15202b; color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 3; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.warn { background: #7a3b00; color: #fff; } .toast.ok { background: #14532d; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* панель */
+.panel { display: flex; flex-direction: column; gap: 10px; }
+.ps { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.ps[hidden], .wp[hidden] { display: none !important; }
+.ps h2 { font: 600 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ps h3 { font: 600 12px var(--f-body); color: var(--ink); display: flex; justify-content: space-between; gap: 8px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chk { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.chk input { margin-top: 3px; accent-color: var(--brass); }
+input[type="number"], input[type="text"], input:not([type]), select {
+  font: 500 14px var(--f-mono); background: var(--surface2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; min-width: 0;
+}
+input[type="range"] { width: 100%; accent-color: var(--brass); }
+#variant { width: 72px; }
+.btn { font: 500 13px var(--f-body); border: 1px solid var(--line); background: var(--surface2); color: var(--ink); padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--brass); color: var(--brass-ink); border-color: transparent; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.sm { padding: 6px 9px; font-size: 12px; }
+.btn.ghost { background: transparent; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.btnrow .btn { flex: 1 1 auto; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; background: var(--surface2); padding: 3px; border-radius: 8px; border: 1px solid var(--line); }
+.seg button { font: 500 12px var(--f-body); border: 0; background: transparent; color: var(--muted); padding: 7px 2px; border-radius: 6px; cursor: pointer; }
+.seg button.on { background: var(--brass); color: var(--brass-ink); }
+#unitSeg { grid-template-columns: repeat(2, auto); width: max-content; }
+#unitSeg button { padding: 7px 14px; }
+
+.bcards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bcard { display: grid; grid-template-columns: 26px 1fr; grid-template-rows: auto auto; gap: 1px 8px; text-align: left; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); padding: 8px; border-radius: 7px; cursor: pointer; font-family: var(--f-body); }
+.bcard.on { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); background: var(--surface); }
+.bico { grid-row: 1 / span 2; align-self: center; width: 24px; height: 24px; position: relative; }
+.bico::before { content: ''; position: absolute; inset: 3px; }
+.bico.box::before { background: var(--c, #1c1c1f); border-radius: 2px; inset: 6px 1px; }
+.bico.cyl::before { background: var(--c, #b98550); border-radius: 4px; inset: 2px 5px; }
+.bico.tube::before { border: 4px solid var(--c, #b6bcc4); border-radius: 4px; inset: 2px 3px; }
+.bico.ball::before { background: var(--c, #8d949d); border-radius: 50%; inset: 3px; }
+.bname { font-size: 12px; font-weight: 500; line-height: 1.25; }
+.bprog { display: flex; flex-wrap: wrap; gap: 3px; }
+.pg { font: 400 10px var(--f-mono); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.pg.ok { color: var(--ok); border-color: var(--ok); }
+.pill { font: 500 12px var(--f-mono); padding: 3px 9px; border-radius: 99px; background: var(--surface2); border: 1px solid var(--line); }
+.pill.live { background: var(--warnbg); border-color: var(--brass); }
+.statrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 5px; }
+.wbtn { font: 500 12px var(--f-mono); padding: 7px 2px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); cursor: pointer; }
+.wbtn.mg { font-size: 11px; }
+.wbtn.on { background: var(--brass); color: var(--brass-ink); border-color: transparent; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font: 500 12px var(--f-mono); padding: 4px 8px; border-radius: 6px; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); }
+.chip.dim { cursor: pointer; font-family: var(--f-body); }
+.chip.dim.on { background: var(--brass); color: var(--brass-ink); border-color: transparent; }
+.chip.dim.off { opacity: .5; text-decoration: line-through; }
+.cnt { font: 600 10px var(--f-mono); margin-left: 4px; opacity: .75; }
+.note { font-size: 12.5px; color: var(--muted); background: var(--surface2); border-radius: 6px; padding: 8px 10px; }
+.note.warn { background: var(--warnbg); color: var(--ink); }
+.note.good { background: var(--okbg); color: var(--ink); }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: end; }
+.entry label { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.fb { font-size: 12.5px; min-height: 0; border-radius: 6px; }
+.fb:not(:empty) { padding: 8px 10px; background: var(--surface2); }
+.fb.ok { background: var(--okbg); } .fb.bad { background: var(--badbg); } .fb.tip { background: var(--tipbg); }
+.ok { color: var(--ok); }
+.steps-o { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 5px; }
+
+/* таблиці */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.toolbar h2 { font-size: 18px; margin-right: auto; }
+.logs, .calcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 12px; align-items: start; }
+.calcs { grid-template-columns: 1fr; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ch { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ch h3 { font-size: 14px; font-weight: 600; }
+.tag { font: 500 11px var(--f-mono); padding: 2px 8px; border-radius: 99px; background: var(--surface2); border: 1px solid var(--line); color: var(--muted); }
+.tag.ok { color: var(--ok); border-color: var(--ok); }
+.tw { overflow-x: auto; }
+table.data { border-collapse: collapse; width: 100%; font: 400 13px var(--f-mono); font-variant-numeric: tabular-nums; }
+.data th, .data td { border: 1px solid var(--line); padding: 5px 9px; text-align: right; white-space: nowrap; }
+.data th { background: var(--surface2); font: 500 12px var(--f-body); text-align: center; vertical-align: bottom; }
+.data td:first-child, .data th:first-child { text-align: center; }
+.data td.empty, .data td[colspan] { color: var(--muted); text-align: center; }
+.data tr.part td { background: var(--warnbg); }
+.data tr.sum td { background: var(--surface2); font-weight: 600; }
+.insn { display: block; font: 400 10px var(--f-body); color: var(--muted); }
+select.mini { font: 400 11px var(--f-body); padding: 2px 4px; margin-top: 2px; display: block; max-width: 100%; }
+.rowbtn { display: flex; flex-wrap: wrap; gap: 6px; }
+.calc2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; align-items: start; }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 13px; }
+.steps b { font-family: var(--f-mono); font-weight: 600; }
+.final { margin: 0; font: 600 16px var(--f-mono); padding: 10px 12px; background: var(--surface2); border-left: 4px solid var(--brass); border-radius: 0 6px 6px 0; overflow-wrap: anywhere; }
+.concl { margin: 0; font-size: 13px; }
+.sumgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.stile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.stile.off { opacity: .6; }
+.sl { font-size: 12px; color: var(--muted); }
+.sv { font: 600 20px var(--f-mono); }
+.su { font: 400 11px var(--f-mono); color: var(--muted); }
+@media (max-width: 900px) { .calc2 { grid-template-columns: 1fr; } }
+
+/* теорія */
+.theory { max-width: none; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.theory > .wide, .theory > .twocol { grid-column: 1 / -1; }
+.theory .card { gap: 8px; }
+.theory h2 { font-size: 17px; margin-bottom: 4px; }
+.theory p, .theory li { max-width: none; margin: 0; }
+.theory ul, .theory ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.eq { font: 400 16px var(--f-body); padding: 6px 0; display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; }
+.eq i { font-family: Georgia, 'Times New Roman', serif; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 4px 1px; }
+.frac > span:last-child { padding: 1px 4px 0; }
+.ex { background: var(--surface2); border-left: 3px solid var(--brass); padding: 8px 12px; border-radius: 0 6px 6px 0; font-size: 13px; max-width: 72ch; }
+.twocol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+
+@media (max-width: 1020px) {
+  .exp { grid-template-columns: 1fr; }
+  .stage { height: clamp(420px, 66vh, 640px); }
+  .hud { max-width: calc(100% - 20px); top: 48px; }
+}
+@media (max-width: 520px) { .views button { padding: 6px 7px; font-size: 11px; } #tabs button { padding: 7px 9px; font-size: 12px; } .bcards { grid-template-columns: 1fr; } }
+
+img.logo { height: 44px; width: auto; display: block; flex: 0 0 auto; margin-left: auto; }
+:root[data-theme="dark"] img.logo { filter: invert(.88) hue-rotate(180deg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img.logo { filter: invert(.88) hue-rotate(180deg); } }
+@media (max-width: 560px) { img.logo { height: 34px; } }
+
+.theory .card.wide { column-gap: 24px; }
+figure.ph { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+figure.ph img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); background: var(--surface2); }
+figure.ph figcaption { font-size: 12px; color: var(--muted); }
+.pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+.theory .pics figure.ph img { max-height: 380px; object-fit: contain; }
+
+.theory .card.intro { grid-template-columns: minmax(0,1fr) minmax(0,360px); display: grid; align-items: center; }
+.theory .card.intro > h2 { grid-column: 1 / -1; }
+@media (max-width: 700px) { .theory .card.intro { display: flex; } }
+[hidden] { display: none !important; }
+.theory .card.intro figure.ph { grid-column: 2; grid-row: 2 / span 2; }
+.theory .card.intro > p { grid-column: 1; }
+@media (max-width: 700px) { .theory .card.intro figure.ph { order: 3; } }
+.theory .card.intro { align-items: start; align-content: start; }
+
+.bname small { font-weight: 500; color: var(--muted); }
+.specrow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.specrow .seg { flex: 1; grid-template-columns: repeat(3, 1fr); }
+.specrow .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.sdot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.35); display: inline-block; }
+.specinfo { margin: 4px 0 0; font-size: 12px; }
+.bprog { align-items: flex-start; align-content: flex-start; } .bcard { align-content: center; }
+
+.camtools { position: absolute; right: 10px; top: 46px; display: flex; gap: 4px; }
+.camtools button { font: 500 12px var(--f-body); border: 0; border-radius: 5px; padding: 6px 9px; background: rgba(21,32,43,.78); color: #fff; cursor: pointer; }
+.camtools button:hover { background: rgba(21,32,43,.95); }
+.camtools button[aria-pressed="true"] { background: var(--brass); color: var(--brass-ink); }
+
+
+/* ===== ЛР №15: доповнення до стилів ===== */
+.seg.c2 { grid-template-columns: repeat(2, 1fr); }
+.specbox { display: flex; flex-direction: column; gap: 6px; }
+.specrow { margin-top: 0; }
+.specrow > .muted { width: 98px; flex: none; font-size: 12px; }
+.specrow .seg button { font-size: 11.5px; padding: 6px 2px; }
+.btn.on { background: var(--brass); color: var(--brass-ink); border-color: transparent; }
+.del { font: 500 13px/1 var(--f-body); width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface2); color: var(--muted); cursor: pointer; margin-left: 4px; vertical-align: middle; }
+.del:hover { color: var(--bad); border-color: var(--bad); }
+.lrow { display: flex; }
+#loupe { display: block; flex: 1 1 auto; min-width: 0; width: 100%; height: 110px; }
+#loupe2 { display: block; flex: 0 0 150px; width: 150px; height: 110px; border-left: 1px solid rgba(0,0,0,.2); }
+#loupe2[hidden] { display: none; }
+#whatNow, #whatNow2 { font-weight: 500; }
+@media (max-width: 520px) { .specrow > .muted { width: 76px; } #loupe2 { flex-basis: 120px; width: 120px; } }
+@media (min-width: 1021px) { .stage { position: sticky; top: 10px; } .exp { align-items: start; } }
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="kicker">Віртуальна лабораторія · Механіка · ЛР №15</div>
+      <h1>Визначення густини твердих тіл і рідин пікнометричним та гідростатичним методами</h1>
+    </div>
+    <img class="logo" alt="Логотип кафедри" src="data:image/png;base64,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" alt="Кафедра фізики та методики її навчання ТНПУ" width="568" height="155">
+    <nav id="tabs" role="tablist" aria-label="Розділи роботи">
+      <button data-t="exp" role="tab">Дослід</button>
+      <button data-t="log" role="tab">Журнал</button>
+      <button data-t="calc" role="tab">Обробка</button>
+      <button data-t="theory" role="tab">Теорія</button>
+    </nav>
+  </header>
+
+  <!-- ===== ДОСЛІД ===== -->
+  <section id="tab-exp" class="exp">
+    <div class="stage" id="stage">
+      <canvas id="gl" aria-label="3D-модель лабораторної установки"></canvas>
+      <div class="hud"><b id="hudBody">Гідростатичний метод</b><span id="hudWp">Огляд лабораторії</span></div>
+      <div class="views" role="group" aria-label="Камера">
+        <button data-view="overview">Огляд</button><button data-view="scale">Терези</button><button data-view="pyc">Пікнометр</button>
+      </div>
+      <div class="camtools" role="group" aria-label="Зсув моделі">
+        <button id="btnPan" aria-pressed="false" title="Тягніть модель мишкою (також: права кнопка, Shift + перетягування, два пальці)">✥ Зсув</button>
+        <button id="btnHome" title="Повернути вид">⟲ Вид</button>
+      </div>
+      <div class="loupeWrap" id="loupeWrap" hidden><div class="lrow"><canvas id="loupe"></canvas><canvas id="loupe2" hidden></canvas></div></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <aside class="panel">
+      <section class="ps">
+        <h2>Метод</h2>
+        <div class="seg c2" id="methSeg"><button data-m="hyd">Гідростатичний</button><button data-m="pyc">Пікнометричний</button></div>
+        <h2>Зразки</h2>
+        <div id="specBox" class="specbox">
+          <div class="specrow"><span class="muted">Тіло 1 (тоне)</span><div class="seg" id="seg1"></div></div>
+          <div class="specrow"><span class="muted">Тіло 2 (плаває)</span><div class="seg" id="seg2"></div></div>
+          <div class="specrow"><span class="muted">Рідина</span><div class="seg" id="segL"></div></div>
+          <div class="specrow"><span class="muted">Дріб (пікнометр)</span><div class="seg" id="segS"></div></div>
+        </div>
+        <p class="note">Матеріали тіл і рідини студент визначає за густиною. Зміна зразка очищає виміри відповідного методу.</p>
+      </section>
+
+      <section class="ps" id="sec-scale">
+        <h2>Терези ВА-200</h2>
+        <div class="statrow"><span id="arrPill" class="pill">Аретир: затиснуто</span><span id="ptrTxt" class="mono">Стрілка: +0,0 под.</span></div>
+        <div class="btnrow"><button id="btnArrest" class="btn primary">Відпустити аретир</button></div>
+        <h3>Гирі <span class="muted" style="font-weight:400">— клік кладе на праву шальку</span></h3>
+        <div id="wGrid" class="wgrid"></div>
+        <div id="panChips" class="chips"></div>
+        <div id="balHint" class="note"></div>
+        <div class="entry"><label for="massIn" id="massLbl">Сума гир, г</label><input id="massIn" inputmode="decimal" autocomplete="off" placeholder="наприклад 32,17"><button id="btnMass" class="btn primary">Записати</button></div>
+        <div id="massFb" class="fb" role="status"></div>
+        <p class="note">Правила: вантаж — на ліву шальку або підвіс, гирі — на праву й лише пінцетом; класти й знімати можна тільки на аретированих терезах. Після запису аретируйте терези й відпустіть знову для наступного зважування.</p>
+      </section>
+
+      <section class="ps" id="sec-hyd">
+        <h2>Гідростатичне зважування</h2>
+        <h3>Що на лівій шальці / підвісі</h3>
+        <div class="btnrow" id="cfgBtns">
+          <button class="btn" data-c="b1pan">Тіло 1 на шальці</button><button class="btn" data-c="b2pan">Тіло 2 на шальці</button>
+          <button class="btn" data-c="b1hook">Тіло 1 на підвісі</button><button class="btn" data-c="pair">Тіла 1+2 на підвісі</button>
+        </div>
+        <h3>Стакан під підвісом</h3>
+        <div class="btnrow" id="vesBtns">
+          <button class="btn" data-v="none">Без стакана</button><button class="btn" data-v="water">Вода</button><button class="btn" data-v="liq">Рідина</button>
+        </div>
+        <div id="whatNow" class="note"></div>
+        <div id="progHyd" class="bprog"></div>
+        <ol class="steps-o">
+          <li>Вага тіла 1 у повітрі <i>p</i> і у воді <i>p</i><sub>1</sub>.</li>
+          <li>Вага тіла 2 у повітрі <i>p</i><sub>2</sub>; зв’язані тіла 1+2 у воді — <i>p</i><sub>3</sub>.</li>
+          <li>Вага тіла 1 у досліджуваній рідині <i>p</i><sub>4</sub>.</li>
+          <li>Кожну величину виміряйте не менше 3 разів.</li>
+        </ol>
+      </section>
+
+      <section class="ps" id="sec-pyc" hidden>
+        <h2>Пікнометричний метод</h2>
+        <div id="pycState" class="note"></div>
+        <h3>Пікнометр</h3>
+        <div class="btnrow"><button id="btnPycFill" class="btn">Налити воду до мітки</button><button id="btnPycBody" class="btn">Покласти дріб у пікнометр</button><button id="btnPycEmpty" class="btn">Спорожнити й висушити</button></div>
+        <h3>Рівень води відносно мітки <span class="muted" style="font-weight:400">— дивіться лупу шийки</span></h3>
+        <div class="btnrow" id="lvlBtns"><button class="btn" data-d="-0.5">−0,5 мм</button><button class="btn" data-d="-0.1">−0,1 мм</button><button class="btn" data-d="0.1">+0,1 мм</button><button class="btn" data-d="0.5">+0,5 мм</button></div>
+        <h3>На терези</h3>
+        <div class="btnrow"><button id="btnSolidPan" class="btn">Дріб (тіло) на ліву шальку</button><button id="btnPycPan" class="btn">Пікнометр на ліву шальку</button></div>
+        <div id="whatNow2" class="note"></div>
+        <div id="progPyc" class="bprog"></div>
+        <ol class="steps-o">
+          <li>Зважити тіло в повітрі: <i>M</i>.</li>
+          <li>Налити воду точно до мітки (без бульбашок), зважити пікнометр: <i>m</i><sub>1</sub>.</li>
+          <li>Зняти пікнометр, покласти сухе зважене тіло, довести рівень до мітки й зважити: <i>m</i><sub>2</sub>.</li>
+          <li>Повторити не менше 3 разів, між дослідами спорожнюючи й висушуючи пікнометр.</li>
+        </ol>
+      </section>
+
+      <section class="ps">
+        <h2>Параметри</h2>
+        <label class="chk"><input type="checkbox" id="chkAuto"> Автоматичний відлік (сума гир записується без введення)</label>
+        <label class="chk"><input type="checkbox" id="chkHint" checked> Підказки на шкалах (положення рівноваги)</label>
+        <div class="row"><label for="variant">Варіант</label><input type="number" id="variant" min="1" max="99" value="1"><button id="btnVariant" class="btn sm">Застосувати</button></div>
+        <p class="note">Варіант змінює об’єми тіл і масу дробу. Зміна варіанта очищає журнал. Клацання по предметах у 3D-сцені (тіла, стакани, пікнометр, дріб, промивалка, гирі, ручка аретира) діє так само, як кнопки.</p>
+      </section>
+    </aside>
+  </section>
+
+  <!-- ===== ЖУРНАЛ ===== -->
+  <section id="tab-log" hidden>
+    <div class="toolbar">
+      <h2>Результати вимірювань (таблиці 1а, 2а)</h2>
+      <div class="seg" id="unitSeg"><button data-u="si">СІ: кг</button><button data-u="g">г</button></div>
+      <button id="btnClear" class="btn">Очистити журнал</button>
+      <span id="clearAsk" hidden>Видалити всі записи? <button id="clearYes" class="btn sm primary">Так</button> <button id="clearNo" class="btn sm">Ні</button></span>
+    </div>
+    <div id="logBody" class="logs"></div>
+  </section>
+
+  <!-- ===== ОБРОБКА ===== -->
+  <section id="tab-calc" hidden>
+    <div class="toolbar">
+      <h2>Обробка результатів (таблиці 1б–1г, 2б)</h2>
+      <label for="alphaSel">Надійна ймовірність α</label><select id="alphaSel"></select>
+    </div>
+    <div id="calcSummary"></div>
+    <div id="calcBody" class="calcs"></div>
+  </section>
+
+  <!-- ===== ТЕОРІЯ ===== -->
+  <section id="tab-theory" hidden class="theory">
+    <article class="card wide">
+      <h2>Мета та прилади</h2>
+      <p>Визначити густину твердих тіл і рідини гідростатичним зважуванням (за законом Архімеда) та густину твердого тіла пікнометричним методом; оцінити похибки.</p>
+      <p><b>Прилади й матеріали:</b> аналітичні (важільні) терези з набором гир; пікнометр; вода; посуд; тверді тіла; досліджувана рідина.</p>
+    </article>
+
+    <article class="card wide">
+      <h2>1. Гідростатичний метод</h2>
+      <p>У його основі — закон Архімеда: на занурене в рідину тіло діє виштовхувальна сила, що дорівнює вазі витісненої ним рідини й прикладена до центра мас витісненого об’єму. Причина — різні тиски рідини на верхню й нижню частини тіла. Для паралелепіпеда <i>F</i><sub>1</sub> = ρ<i>gh</i><sub>1</sub><i>S</i>, <i>F</i><sub>2</sub> = ρ<i>gh</i><sub>2</sub><i>S</i> (сили на бічні грані компенсуються), тому</p>
+      <div class="eq"><span><i>F</i><sub>A</sub> = <i>F</i><sub>2</sub> − <i>F</i><sub>1</sub> = ρ<i>g</i>(<i>h</i><sub>2</sub> − <i>h</i><sub>1</sub>)<i>S</i> = ρ<i>V</i><sub>1</sub><i>g</i> = <i>mg</i> = <i>p</i><sub>р</sub></span><span>(1)</span></div>
+      <p><b>Тіло, що тоне у воді.</b> Зважують його в повітрі (вага <i>p</i>) і у воді (<i>p</i><sub>1</sub>); тоді</p>
+      <div class="eq"><span><i>F</i><sub>A</sub> = <i>p</i> − <i>p</i><sub>1</sub></span><span>(2)</span><span>ρ<sub>1</sub> = ρ<sub>в</sub> <span class="frac"><span><i>p</i></span><span><i>p</i> − <i>p</i><sub>1</sub></span></span></span><span>(3)</span></div>
+      <p><b>Тіло, що плаває у воді.</b> Його вагу в повітрі <i>p</i><sub>2</sub> знаходять окремо, потім прив’язують до нього тіло, що тоне (густина якого вже відома), і зважують зв’язані тіла у воді — <i>p</i><sub>3</sub>. Вага витісненої води обома тілами (<i>p</i> + <i>p</i><sub>2</sub>) − <i>p</i><sub>3</sub>; віднявши силу Архімеда, що діє на перше тіло (<i>p</i> − <i>p</i><sub>1</sub>), одержуємо дію лише на друге: ρ<sub>в</sub><i>V</i><sub>2</sub><i>g</i> = <i>p</i><sub>1</sub> + <i>p</i><sub>2</sub> − <i>p</i><sub>3</sub>. Звідси</p>
+      <div class="eq"><span>ρ<sub>2</sub> = <i>m</i><sub>2</sub>/<i>V</i><sub>2</sub> = ρ<sub>в</sub> <span class="frac"><span><i>p</i><sub>2</sub></span><span><i>p</i><sub>1</sub> + <i>p</i><sub>2</sub> − <i>p</i><sub>3</sub></span></span></span><span>(4)</span></div>
+      <p><b>Густина рідини.</b> Вагу <i>p</i><sub>4</sub> першого тіла в досліджуваній рідині порівнюють із вагою у воді: <i>p</i> − <i>p</i><sub>4</sub> = ρ<sub>рід</sub><i>V</i><sub>1</sub><i>g</i>, <i>p</i> − <i>p</i><sub>1</sub> = ρ<sub>в</sub><i>V</i><sub>1</sub><i>g</i>. Поділивши ці рівності, маємо</p>
+      <div class="eq"><span>ρ<sub>рід</sub> = ρ<sub>в</sub> <span class="frac"><span><i>p</i> − <i>p</i><sub>4</sub></span><span><i>p</i> − <i>p</i><sub>1</sub></span></span></span><span>(5)</span></div>
+    </article>
+
+    <article class="card wide">
+      <h2>2. Пікнометричний метод</h2>
+      <p>Один із найточніших методів (до 1·10⁻⁵ г/см³). Пікнометр — невелика посудина (кулястої чи циліндричної форми) з кільцевою міткою, що визначає її місткість: для твердих тіл 10, 25, 50 см³, для рідин 1…100 см³. Виконують три зважування: 1) тіла в повітрі; 2) пікнометра з водою (чи іншою еталонною рідиною відомої густини); 3) пікнометра з водою й зануреним у неї тілом. З умов рівноваги терезів з урахуванням сили Архімеда в повітрі:</p>
+      <div class="eq"><span><i>V</i>(ρ<sub>т</sub> − ρ<sub>п</sub>) = <i>M</i>(1 − ρ<sub>п</sub>/ρ<sub>г</sub>)</span></div>
+      <div class="eq"><span><i>m</i> + <i>V</i><sub>0</sub>ρ<sub>в</sub> − (<i>V</i><sub>0</sub> + <i>V′</i>)ρ<sub>п</sub> = <i>m</i><sub>1</sub>(1 − ρ<sub>п</sub>/ρ<sub>г</sub>)</span></div>
+      <div class="eq"><span><i>m</i> + <i>V</i>ρ<sub>т</sub> + (<i>V</i><sub>0</sub> − <i>V</i>)ρ<sub>в</sub> − (<i>V</i><sub>0</sub> + <i>V′</i>)ρ<sub>п</sub> = <i>m</i><sub>2</sub>(1 − ρ<sub>п</sub>/ρ<sub>г</sub>)</span><span>(6)</span></div>
+      <p>де <i>V</i><sub>0</sub> — місткість пікнометра до мітки, <i>V′</i> — об’єм скла, <i>V</i> — об’єм тіла, <i>m</i> — маса порожнього пікнометра, <i>M</i> — маса важків, що зрівноважують тіло в повітрі, <i>m</i><sub>1</sub>, <i>m</i><sub>2</sub> — маси важків, що зрівноважують пікнометр з водою та з водою й тілом; ρ<sub>п</sub>, ρ<sub>т</sub>, ρ<sub>в</sub>, ρ<sub>г</sub> — густини повітря, тіла, води й матеріалу гир. Віднімання другого рівняння від третього дає</p>
+      <div class="eq"><span><i>V</i>(ρ<sub>т</sub> − ρ<sub>в</sub>) = (<i>m</i><sub>2</sub> − <i>m</i><sub>1</sub>)(1 − ρ<sub>п</sub>/ρ<sub>г</sub>)</span><span>(8)</span></div>
+      <p>а після підстановки об’єму з першого рівняння — робочу формулу:</p>
+      <div class="eq"><span>ρ<sub>т</sub> = <span class="frac"><span><i>M</i>ρ<sub>р</sub> − (<i>m</i><sub>2</sub> − <i>m</i><sub>1</sub>)ρ<sub>п</sub></span><span><i>M</i> − (<i>m</i><sub>2</sub> − <i>m</i><sub>1</sub>)</span></span></span><span>(9)</span></div>
+      <p class="ex">Тут ρ<sub>р</sub> — густина рідини, якою наповнюють пікнометр (вода при 20 °C: 998 кг/м³). Рівень рідини в шийці щоразу доводять до кільцевої мітки: 1 мм висоти в шийці моделі відповідає ≈ 12 мг води.</p>
+    </article>
+
+    <article class="card wide">
+      <h2>Терези</h2>
+      <p>Важільні терези мають рівноплече коромисло зі сталевими призмами; на кінцях підвішені шальки, до середини коромисла прикріплена довга стрілка, що рухається по шкалі (0 посередині, по 10 поділок ліворуч і праворуч). Аретир піднімає коромисло та шальки й захищає призми. Для гідростатичного зважування терези ставлять на підставку, а під ліву шальку підставляють стакан із рідиною: тіло на нитці прикріплюють до гачка під шалькою й повністю занурюють у рідину, не торкаючись стінок і дна стакана.</p>
+      <ol>
+        <li>Відпустити аретир і перевірити справність терезів.</li>
+        <li>Якщо терези не аретировані, не можна класти на шальки чи знімати з них тіла, гирі та підставляти стакан.</li>
+        <li>Зважуване тіло класти на ліву шальку (або вішати на гачок), гирі — на праву.</li>
+        <li>Гирі брати тільки пінцетом.</li>
+        <li>Закінчивши, аретирувати терези, зняти гирі й покласти їх у гнізда футляра.</li>
+      </ol>
+      <p class="ex">У моделі масу вважають знайденою, коли стрілка коливається біля нуля (різниця мас не більша за ≈ 12 мг при чутливості 4 мг на поділку). Для кожного нового зважування випадкові дрібні збурення (нитка, краплі, поверхневий натяг) трохи інші, тому повторні виміри дають розкид, що й оцінюють за Стьюдентом. Приладова похибка: δ<i>m</i> = 0,005 г.</p>
+    </article>
+
+    <article class="card wide">
+      <h2>Порядок виконання</h2>
+      <p><b>Гідростатичний метод:</b></p>
+      <ol>
+        <li>Визначити вагу першого тіла (що тоне у воді) в повітрі (<i>p</i>) і у воді (<i>p</i><sub>1</sub>); за формулою (3) обчислити ρ<sub>1</sub>.</li>
+        <li>Визначити вагу другого тіла (що плаває) у повітрі (<i>p</i><sub>2</sub>); зв’язати обидва тіла й визначити їх загальну вагу у воді (<i>p</i><sub>3</sub>); за формулою (4) знайти ρ<sub>2</sub>.</li>
+        <li>Знайти вагу першого тіла в досліджуваній рідині (<i>p</i><sub>4</sub>); за формулою (5) знайти ρ<sub>рід</sub>.</li>
+        <li>Результати зважувань, похибки й обчислень занести в таблиці 1а–1г.</li>
+      </ol>
+      <p><b>Пікнометричний метод:</b></p>
+      <ol>
+        <li>Ознайомитись з будовою пікнометрів; зважити свинцевий дріб або інше тверде тіло (<i>M</i>).</li>
+        <li>Наповнити пікнометр дистильованою водою точно до мітки, стежачи, щоб на стінках не було бульбашок повітря, і зважити (<i>m</i><sub>1</sub>).</li>
+        <li>Знявши пікнометр з терезів, покласти в нього сухе зважене тіло й знову зважити (<i>m</i><sub>2</sub>).</li>
+        <li>За формулою (9) обчислити густину твердого тіла; результати занести в таблиці 2а, 2б.</li>
+      </ol>
+    </article>
+
+    <article class="card wide">
+      <h2>Обробка результатів</h2>
+      <ol>
+        <li>Середнє значення: ρ̄ = Σρ<sub>i</sub>/<i>n</i>.</li>
+        <li>Абсолютні похибки окремих вимірювань Δρ<sub>i</sub> = |ρ̄ − ρ<sub>i</sub>| та їхні квадрати.</li>
+        <li>Середня квадратична похибка середнього: <i>S</i><sub>ρ</sub> = √[Σ(Δρ<sub>i</sub>)² / (<i>n</i>(<i>n</i> − 1))].</li>
+        <li>Надійна ймовірність α = 0,95; коефіцієнт Стьюдента <i>t</i><sub>α,<i>n</i></sub>; випадкова похибка <i>t</i><sub>α,<i>n</i></sub>·<i>S</i><sub>ρ</sub>.</li>
+        <li>Приладова похибка δρ = √Σ(∂ρ/∂<i>x</i><sub>j</sub>·δ<i>x</i><sub>j</sub>)², де <i>x</i><sub>j</sub> — виміряні маси, δ<i>x</i><sub>j</sub> = 0,005 г (в модель закладено частинні похідні формул (3), (4), (5), (9)).</li>
+        <li>Загальна похибка: Δρ = √(δρ² + (<i>t</i>·<i>S</i><sub>ρ</sub>)²); відносна: <i>E</i> = Δρ/ρ̄ · 100 %.</li>
+        <li>Запис: ρ = ρ̄ ± Δρ, α = …, <i>E</i> = … %. За таблицями густин встановити речовину тіл і рідину.</li>
+      </ol>
+    </article>
+  </section>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script>
+const STUDENT={alphas:[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.95,0.98,0.99,0.999],rows:{2:[0.16,0.33,0.51,0.73,1,1.38,2,3.1,6.3,12.7,31.8,63.7,636.6],3:[0.14,0.29,0.45,0.62,0.82,1.06,1.3,1.9,2.9,4.3,7,9.9,31.6],4:[0.14,0.28,0.42,0.58,0.77,0.98,1.3,1.6,2.4,3.2,4.5,5.8,12.9],5:[0.13,0.27,0.41,0.57,0.74,0.94,1.2,1.5,2.1,2.8,3.7,4.6,8.6],6:[0.13,0.27,0.41,0.56,0.73,0.92,1.2,1.5,2,2.6,3.4,4,6.9],7:[0.13,0.27,0.4,0.55,0.72,0.9,1.1,1.4,1.9,2.4,3.1,3.7,6],8:[0.13,0.26,0.4,0.55,0.71,0.9,1.1,1.4,1.9,2.4,3,3.5,5.4],9:[0.13,0.26,0.4,0.54,0.71,0.9,1.1,1.4,1.9,2.3,2.9,3.4,5],10:[0.13,0.26,0.4,0.54,0.7,0.88,1.1,1.4,1.8,2.3,2.8,3.3,4.8],11:[0.13,0.26,0.4,0.54,0.7,0.88,1.1,1.4,1.8,2.2,2.8,3.2,4.6],12:[0.13,0.26,0.4,0.54,0.7,0.87,1.1,1.4,1.8,2.2,2.7,3.1,4.5],13:[0.13,0.26,0.4,0.54,0.7,0.87,1.1,1.4,1.8,2.2,2.7,3.1,4.3],14:[0.13,0.26,0.39,0.54,0.69,0.87,1.1,1.4,1.8,2.2,2.7,3,4.2],15:[0.13,0.26,0.39,0.54,0.69,0.87,1.1,1.3,1.8,2.1,2.6,3,4.1],16:[0.13,0.26,0.39,0.54,0.69,0.87,1.1,1.3,1.8,2.1,2.6,2.9,4],17:[0.13,0.26,0.39,0.54,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.9,4],18:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.9,4],19:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.9,3.9],20:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.9,3.9],21:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.8,3.8],22:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.8,3.8],23:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.8,3.8],24:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2.1,2.5,2.8,3.8],25:[0.13,0.26,0.39,0.53,0.69,0.86,1.1,1.3,1.7,2,2.5,2.8,3.7],26:[0.13,0.26,0.39,0.53,0.68,0.86,1.1,1.3,1.7,2,2.5,2.8,3.7],27:[0.13,0.26,0.39,0.53,0.68,0.85,1.1,1.3,1.7,2,2.5,2.8,3.7],28:[0.13,0.26,0.39,0.53,0.68,0.85,1.1,1.3,1.7,2,2.5,2.8,3.7],29:[0.13,0.26,0.39,0.53,0.68,0.85,1.1,1.3,1.7,2,2.5,2.8,3.7],30:[0.13,0.26,0.39,0.53,0.68,0.85,1.1,1.3,1.7,2,2.5,2.8,3.7],40:[0.13,0.25,0.39,0.53,0.68,0.85,1.1,1.3,1.7,2,2.4,2.7,3.6],60:[0.13,0.25,0.39,0.53,0.68,0.85,1,1.3,1.7,2,2.4,2.7,3.5],120:[0.13,0.25,0.39,0.53,0.68,0.85,1,1.3,1.7,2,2.4,2.6,3.4],"inf":[0.13,0.25,0.39,0.52,0.67,0.84,1,1.3,1.6,2,2.3,2.6,3.3]}};
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+const quant = (x, step) => Math.round(x / step + 1e-9) * step;
+const r2 = x => Math.round(x * 100) / 100;
+
+
+function roundHalfEven(x, dec) {
+  const m = Math.pow(10, dec), y = x * m, f = Math.floor(y), diff = y - f;
+  let r;
+  if (Math.abs(diff - 0.5) < 1e-9) r = (f % 2 === 0) ? f : f + 1; else r = Math.round(y);
+  return r / m;
+}
+/* значення і похибка в одиницях scale; похибка — 2 значущі цифри, якщо перша 1 або 2, інакше 1 */
+function roundResult(val, err, scale) {
+  const v = val / scale, e = err / scale;
+  const exp = Math.floor(Math.log10(e));
+  const first = Math.floor(e / Math.pow(10, exp) + 1e-9);
+  const sig = first <= 2 ? 2 : 1;
+  const dec = sig - 1 - exp;
+  const er = roundHalfEven(e, dec);
+  const vr = roundHalfEven(v, dec);
+  const d = Math.max(dec, 0);
+  return { v: vr.toFixed(d).replace('.', ','), e: er.toFixed(d).replace('.', ','), dec: d, vNum: vr, eNum: er };
+}
+
+
+/* ---- форматування чисел (кома, значущі цифри) ---- */
+function fx(x, d) { return Number(x).toFixed(d).replace('.', ','); }
+function fp(x, sig) {
+  sig = sig || 4;
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  const d = Math.max(0, sig - 1 - e);
+  return Number(x).toFixed(Math.min(d, 12)).replace('.', ',');
+}
+
+/* ===== Дані: прилади, зразки, довідкові густини ===== */
+// терези: найменша гиря 10 мг; чутливість 4 мг/поділку; допуск рівноваги ≈ 12 мг (з урахуванням випадкових «шумів» зважування)
+const BAL = { delta: 0.005, mgPerDiv: 4, tol: 0.0121 };
+const RW = 998, RA = 1.2, RW_TRUE = 998.2, RBR = 8400;     // довідкові ρ води та повітря (20 °C), ρ матеріалу гир, кг/м³
+const V0 = 25.0, VG = 11.0, A_NECK = 0.12;                   // пікнометр: місткість до мітки, об’єм скла (см³), переріз шийки (см²)
+const MP = 2500 * VG * 1e-3;                                 // маса порожнього пікнометра, г
+const WEIGHT_VALUES = [100, 50, 20, 20, 10, 5, 2, 2, 1, 0.5, 0.2, 0.2, 0.1, 0.05, 0.02, 0.02, 0.01];
+const wLabel = v => v >= 1 ? v + ' г' : Math.round(v * 1000) + ' мг';
+
+const SPEC1 = [ { kind: 'alu', mat: 'алюміній', rho: 2700 }, { kind: 'zn', mat: 'цинк', rho: 7150 }, { kind: 'cu', mat: 'мідь', rho: 8930 } ];
+const SPEC2 = [ { kind: 'beech', mat: 'бук', rho: 700 }, { kind: 'pine', mat: 'сосна', rho: 500 }, { kind: 'paraf', mat: 'парафін', rho: 900 } ];
+const LIQS  = [ { n: 'етиловий спирт', short: 'спирт', rho: 790, col: 0xe8efd6 }, { n: 'розчин солі', short: 'розчин солі', rho: 1150, col: 0xbfdcec }, { n: 'гліцерин', short: 'гліцерин', rho: 1260, col: 0xf3e6b4 } ];
+const SOLS  = [ { kind: 'lead', mat: 'свинцевий дріб', short: 'свинець', rho: 11300 }, { kind: 'zn', mat: 'цинкові гранули', short: 'цинк', rho: 7150 }, { kind: 'cu', mat: 'мідний дріб', short: 'мідь', rho: 8930 } ];
+const KIND_COL = { alu: '#cfd4da', zn: '#aeb4bb', cu: '#c27a4a', beech: '#b98550', pine: '#e3c58f', paraf: '#efe7cf', lead: '#4a4d52' };
+
+/* довідкові густини, кг/м³ (Додаток 7 методички, тверді тіла при 293 К) */
+const MATERIALS = [
+  { n: 'Алюміній', lo: 2695, hi: 2705, src: 'Додаток 7' }, { n: 'Барій', lo: 3495, hi: 3505, src: 'Додаток 7' },
+  { n: 'Ванадій', lo: 6015, hi: 6025, src: 'Додаток 7' }, { n: 'Вісмут', lo: 9795, hi: 9805, src: 'Додаток 7' },
+  { n: 'Залізо', lo: 7875, hi: 7885, src: 'Додаток 7' }, { n: 'Літій', lo: 525, hi: 535, src: 'Додаток 7' },
+  { n: 'Мідь', lo: 8925, hi: 8935, src: 'Додаток 7' }, { n: 'Нікель', lo: 8895, hi: 8905, src: 'Додаток 7' },
+  { n: 'Свинець', lo: 11250, hi: 11350, src: 'Додаток 7' }, { n: 'Срібло', lo: 10450, hi: 10550, src: 'Додаток 7' },
+  { n: 'Цезій', lo: 1895, hi: 1905, src: 'Додаток 7' }, { n: 'Цинк', lo: 7145, hi: 7155, src: 'Додаток 7' },
+  { n: 'Дерево (бук)', lo: 620, hi: 780, src: 'додатково' }, { n: 'Дерево (сосна)', lo: 400, hi: 600, src: 'додатково' },
+  { n: 'Парафін', lo: 870, hi: 930, src: 'додатково' }, { n: 'Сталь', lo: 7750, hi: 7950, src: 'додатково' }
+];
+const LIQREF = [
+  { n: 'Етиловий спирт', lo: 780, hi: 800, src: 'довідкові' }, { n: 'Вода (20 °C)', lo: 996, hi: 1000, src: 'довідкові' },
+  { n: 'Розчин NaCl (≈ 20 %)', lo: 1130, hi: 1170, src: 'довідкові' }, { n: 'Гліцерин', lo: 1245, hi: 1265, src: 'довідкові' },
+  { n: 'Гас', lo: 800, hi: 840, src: 'довідкові' }, { n: 'Олія', lo: 910, hi: 930, src: 'довідкові' }
+];
+
+/* ===== Обчислення (без DOM) ===== */
+function makeVariant(v) {
+  const rnd = mulberry32(v * 7919 + 17), f = () => v === 1 ? 1 : 1 + (rnd() - 0.5) * 0.16;
+  return { V1: 11.94 * f(), V2: 15.71 * f(), Ms: v === 1 ? 20 : 14 + rnd() * 10, r: rnd };
+}
+/* ---- формули практикуму ---- */
+const F = {
+  r1: x => RW * x.p / (x.p - x.p1),                                   // (3)
+  r2: x => RW * x.p2 / (x.p1 + x.p2 - x.p3),                          // (4)
+  rl: x => RW * (x.p - x.p4) / (x.p - x.p1),                          // (5)
+  rt: x => (x.M * RW - (x.m2 - x.m1) * RA) / (x.M - (x.m2 - x.m1))    // (9)
+};
+function sysErr(f, avg, keys, d) {
+  let s = 0;
+  keys.forEach(k => { const a = Object.assign({}, avg), b = Object.assign({}, avg); a[k] += d; b[k] -= d; const g = (f(a) - f(b)) / 2; s += g * g; });
+  return Math.sqrt(s);
+}
+function tCoef(alpha, n) {
+  const ai = STUDENT.alphas.indexOf(alpha);
+  if (ai < 0 || n < 2) return NaN;
+  let key;
+  if (n <= 30) key = n; else if (n < 40) key = 30; else if (n < 60) key = 40; else if (n < 120) key = 60; else key = 120;
+  return STUDENT.rows[key][ai];
+}
+function processSet(f, rows, keys, alpha) {
+  const n = rows.length;
+  const rho = rows.map(r => f(r));
+  const mean = rho.reduce((s, x) => s + x, 0) / n;
+  const dev = rho.map(x => Math.abs(mean - x)), sq = dev.map(x => x * x), sumsq = sq.reduce((s, x) => s + x, 0);
+  const avg = {}; keys.forEach(k => { avg[k] = rows.reduce((s, r) => s + r[k], 0) / n; });
+  const sys = sysErr(f, avg, keys, BAL.delta);
+  const out = { n, rho, mean, dev, sq, sumsq, avg, sys, alpha, S: NaN, t: NaN, rand: NaN, tot: NaN, E: NaN };
+  if (n >= 2) {
+    out.S = Math.sqrt(sumsq / (n * (n - 1))); out.t = tCoef(alpha, n); out.rand = out.t * out.S;
+    out.tot = Math.hypot(sys, out.rand); out.E = out.tot / mean * 100; out.res = roundResult(mean, out.tot, 1000);
+  }
+  return out;
+}
+function matchList(list, mean, tot) {
+  const lo = mean - tot, hi = mean + tot;
+  const hit = list.filter(m => m.hi >= lo && m.lo <= hi);
+  const near = list.slice().sort((p, q) => Math.abs((p.lo + p.hi) / 2 - mean) - Math.abs((q.lo + q.hi) / 2 - mean))[0];
+  return { hit, near };
+}
+
+/* ===== 3D-сцена (Three.js r128). Одиниці сцени — сантиметри ===== */
+const S3 = { ready: false, active: true, onPick: null, items: {}, weights: {}, bal: { arrested: true, theta: 0, omega: 0, mL: 0, mR: 0 }, panMode: false, curLeft: 'none' };
+const CAL = { x: 0, z: 0 }, MIC = { x: 0, z: 0 };            // потрібні лише спільному коду керування мишею
+const LIFT = 13;                                              // висота підставки під терезами
+const PIVOT_Y = 22.0, ARM = 14.0, HANG = 17.0, POINTER_L = 15.6, DIV_CM = 0.2, HOOK_Y = -HANG - 0.4;
+const THETA_DIV = DIV_CM / POINTER_L;
+const THETA_PER_G = (1000 / BAL.mgPerDiv) * THETA_DIV;
+const WP = {
+  overview: { t: [8, 12, 6],  r: 118, th: 0, ph: 1.15 },
+  scale:    { t: [-12, 19, 0], r: 74, th: 0, ph: 1.3 },
+  pyc:      { t: [44, 5, 12], r: 46,  th: 0, ph: 1.0 }
+};
+let renderer, scene, camera, raycaster, glCanvas, stageEl;
+const cam = { t: null, r: 100, th: 0, ph: 1.2, tween: null };
+const pickables = [];
+let M = {};
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); draw(x, w, h);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+}
+function mk(geo, mat, x, y, z, parent, shadow) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x || 0, y || 0, z || 0);
+  m.castShadow = shadow !== false; m.receiveShadow = true;
+  if (parent) parent.add(m);
+  return m;
+}
+function wire(p1, p2, r, mat) {
+  const d = new THREE.Vector3().subVectors(p2, p1), len = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), mat);
+  m.position.copy(p1).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  m.castShadow = true; return m;
+}
+function setPick(obj, data) { obj.userData.pick = data; pickables.push(obj); }
+
+function makeMaterials() {
+  const wall = canvasTex(512, 512, (x, w, h) => {
+    x.fillStyle = '#ece9e2'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 7000; i++) {
+      const g = 190 + Math.random() * 60;
+      x.fillStyle = 'rgba(' + g + ',' + g + ',' + (g - 6) + ',0.35)';
+      x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 1 + Math.random() * 3);
+    }
+  });
+  wall.wrapS = wall.wrapT = THREE.RepeatWrapping; wall.repeat.set(5, 3);
+  const table = canvasTex(1024, 512, (x, w, h) => {
+    x.fillStyle = '#c4814f'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      const y = Math.random() * h, a = 0.05 + Math.random() * 0.12;
+      x.strokeStyle = Math.random() < 0.5 ? 'rgba(120,60,25,' + a + ')' : 'rgba(235,170,110,' + a + ')';
+      x.lineWidth = 1 + Math.random() * 3;
+      x.beginPath(); x.moveTo(0, y);
+      x.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 12, w * 0.7, y + (Math.random() - 0.5) * 12, w, y + (Math.random() - 0.5) * 8);
+      x.stroke();
+    }
+  });
+  const wood = canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = '#b98550'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) {
+      x.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '110,65,30' : '225,175,120') + ',' + (0.15 + Math.random() * 0.25) + ')';
+      x.lineWidth = 0.6 + Math.random() * 2;
+      const px = Math.random() * w; x.beginPath(); x.moveTo(px, 0); x.lineTo(px + (Math.random() - 0.5) * 6, h); x.stroke();
+    }
+  });
+  const pine = canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = '#e3c58f'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      x.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '170,115,55' : '246,222,170') + ',' + (0.15 + Math.random() * 0.25) + ')';
+      x.lineWidth = 0.6 + Math.random() * 2;
+      const px = Math.random() * w; x.beginPath(); x.moveTo(px, 0); x.lineTo(px + (Math.random() - 0.5) * 6, h); x.stroke();
+    }
+  });
+  M = {
+    pine: new THREE.MeshStandardMaterial({ map: pine, roughness: 0.8 }),
+    cu: new THREE.MeshPhongMaterial({ color: 0xc27a4a, specular: 0xffd2b0, shininess: 95, side: THREE.DoubleSide }),
+    wall: new THREE.MeshStandardMaterial({ map: wall, roughness: 1 }),
+    table: new THREE.MeshStandardMaterial({ map: table, roughness: 0.65 }),
+    base: new THREE.MeshStandardMaterial({ color: 0xece0ad, roughness: 0.8 }),
+    black: new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.45, metalness: 0.1 }),
+    bakelite: new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.35 }),
+    hole: new THREE.MeshBasicMaterial({ color: 0x050506 }),
+    yellow: new THREE.MeshPhongMaterial({ color: 0xe0a700, specular: 0xffe08a, shininess: 70 }),
+    chrome: new THREE.MeshPhongMaterial({ color: 0xdfe3e8, specular: 0xffffff, shininess: 140, side: THREE.DoubleSide }),
+    steel: new THREE.MeshPhongMaterial({ color: 0xaab1ba, specular: 0xffffff, shininess: 90 }),
+    nickel: new THREE.MeshPhongMaterial({ color: 0xc9ccd1, specular: 0xffffff, shininess: 110 }),
+    dark: new THREE.MeshPhongMaterial({ color: 0x4a4e54, specular: 0x999999, shininess: 60 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf3f3ef, roughness: 0.6 }),
+    woodM: new THREE.MeshStandardMaterial({ map: wood, roughness: 0.75 }),
+    alu: new THREE.MeshPhongMaterial({ color: 0xcfd4da, specular: 0xffffff, shininess: 80, side: THREE.DoubleSide }),
+    ebon: new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 0.55, metalness: 0.05 }),
+    ball: new THREE.MeshPhongMaterial({ color: 0x9aa1aa, specular: 0xffffff, shininess: 130 })
+  };
+}
+
+/* ---------- кімната ---------- */
+function buildRoom() {
+  mk(new THREE.BoxGeometry(260, 3, 110), M.table, 0, -1.5, 8, scene, false).receiveShadow = true;
+  const wall = mk(new THREE.PlaneGeometry(520, 260), M.wall, 0, 110, -26, scene, false);
+  wall.receiveShadow = true;
+  // розетка «220 V» як на фото
+  const plate = mk(new THREE.BoxGeometry(8, 9, 0.8), M.base, -62, 52, -25.4, scene, false);
+  mk(new THREE.CylinderGeometry(2, 2, 0.5, 20), M.white, -62, 49.5, -24.8, scene, false).rotation.x = Math.PI / 2;
+  mk(new THREE.CylinderGeometry(2, 2, 0.5, 20), M.white, -62, 54.8, -24.8, scene, false).rotation.x = Math.PI / 2;
+  const lab = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#222'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText('220 V', w / 2, 44); });
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), new THREE.MeshBasicMaterial({ map: lab }));
+  l.position.set(-62, 57.5, -24.98); scene.add(l);
+}
+
+/* ---------- терези ВА-200 ---------- */
+function buildBalance() {
+  const g = new THREE.Group(); scene.add(g); S3.balG = g; g.position.y = LIFT;
+  mk(new THREE.BoxGeometry(16, 1.4, 22), M.base, 0, 1.5, 0, g);
+  [[-6, 8], [6, 8], [0, -8]].forEach(p => mk(new THREE.CylinderGeometry(1, 1.2, 0.8, 20), M.black, p[0], 0.4, p[1], g));
+  // чашка під колонкою, колонка
+  mk(new THREE.CylinderGeometry(3.3, 3.5, 2.3, 32), M.black, 0, 3.35, 0, g);
+  mk(new THREE.CylinderGeometry(1, 1, 16.1, 24), M.yellow, 0, 12.55, 0, g);
+  mk(new THREE.BoxGeometry(8, 0.8, 3.2), M.black, 0, 21.0, 0, g);
+  [-9.5, 9.5].forEach(x => mk(new THREE.CylinderGeometry(0.35, 0.35, 1.4, 10), M.chrome, x, 21.9, 0, g));
+  // шкала стрілки
+  const sc = canvasTex(480, 160, (x, w, h) => {
+    x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#111'; x.fillStyle = '#111'; x.textAlign = 'center';
+    for (let i = -10; i <= 10; i++) {
+      const px = 240 + i * 20, len = i % 5 === 0 ? 70 : 42; x.lineWidth = i === 0 ? 4 : 2;
+      x.beginPath(); x.moveTo(px, 4); x.lineTo(px, 4 + len); x.stroke();
+      if (i % 5 === 0) { x.font = 'bold 30px sans-serif'; x.fillText(String(Math.abs(i)), px, 125); }
+    }
+  });
+  mk(new THREE.BoxGeometry(4.8, 1.1, 0.8), M.black, 0, 5.05, 2.6, g);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.6), new THREE.MeshBasicMaterial({ map: sc }));
+  plate.position.set(0, PIVOT_Y - POINTER_L, 3.02); g.add(plate);
+  mk(new THREE.BoxGeometry(4.8, 1.6, 0.4), M.white, 0, PIVOT_Y - POINTER_L, 2.8, g);
+
+  // коромисло
+  const beam = new THREE.Group(); beam.position.set(0, PIVOT_Y, 0); g.add(beam); S3.beam = beam;
+  mk(new THREE.BoxGeometry(30, 0.9, 2.6), M.black, 0, 0, 0, beam);
+  const sh = new THREE.Shape();
+  sh.moveTo(-14.5, 0); sh.lineTo(-10.2, 0); sh.absarc(-7, 0, 3.2, Math.PI, 0, true);
+  sh.lineTo(3.8, 0); sh.absarc(7, 0, 3.2, Math.PI, 0, true); sh.lineTo(14.5, 0);
+  sh.lineTo(14.5, 4.0); sh.lineTo(-14.5, 4.0); sh.lineTo(-14.5, 0);
+  const plateGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.25, bevelEnabled: false });
+  mk(plateGeo, M.yellow, 0, 0.45, -0.125, beam);
+  const ruler = canvasTex(1450, 200, (x, w, h) => {
+    x.clearRect(0, 0, w, h); x.strokeStyle = '#3a2a00'; x.fillStyle = '#3a2a00'; x.textAlign = 'center';
+    for (let i = -10; i <= 10; i++) {
+      const px = w / 2 + i * 62; x.lineWidth = 3; x.beginPath(); x.moveTo(px, 4); x.lineTo(px, i % 5 === 0 ? 46 : 30); x.stroke();
+      if (i % 2 === 0) { x.font = 'bold 26px sans-serif'; x.fillText(String(Math.abs(i)), px, 80); }
+    }
+  });
+  const rp = new THREE.Mesh(new THREE.PlaneGeometry(29, 4), new THREE.MeshBasicMaterial({ map: ruler, transparent: true }));
+  rp.position.set(0, 0.45 + 2.0, 0.14); beam.add(rp);
+  [-1, 1].forEach(s => {
+    mk(new THREE.BoxGeometry(1.2, 2.2, 2.4), M.black, s * 14.6, 0.5, 0, beam);
+    const nd = mk(new THREE.CylinderGeometry(0.12, 0.12, 5, 8), M.steel, s * 16.7, 1.4, 0, beam); nd.rotation.z = Math.PI / 2;
+    mk(new THREE.BoxGeometry(0.5, 0.5, 0.5), M.steel, s * 15.6, 1.4, 0, beam);
+  });
+  mk(new THREE.BoxGeometry(0.2, 0.2, 3.4), M.steel, 0, -0.2, 1.7, beam);
+  mk(new THREE.CylinderGeometry(0.07, 0.04, POINTER_L, 8), M.steel, 0, -POINTER_L / 2 - 0.2, 3.35, beam);
+
+  // ручка аретира (спереду по центру)
+  const kn = new THREE.Group(); kn.position.set(0, 2.3, 11.9); g.add(kn); S3.knob = kn;
+  const kb = mk(new THREE.CylinderGeometry(2.0, 2.2, 1.7, 28), M.black, 0, 0, 0, kn); kb.rotation.x = Math.PI / 2;
+  mk(new THREE.BoxGeometry(0.5, 3.4, 0.3), M.dark, 0, 0, 0.9, kn);
+  setPick(kn, { type: 'arrest' });
+
+  // шальки
+  S3.pan = [];
+  [-1, 1].forEach((s, i) => {
+    const p = new THREE.Group(); scene.add(p); S3.pan[i] = p;
+    const prof = [[0, 0], [4.9, 0], [5.7, 0.3], [5.9, 1.0], [5.7, 1.05], [5.5, 0.5], [0, 0.25]].map(a => new THREE.Vector2(a[0], a[1]));
+    mk(new THREE.LatheGeometry(prof, 40), M.chrome, 0, -HANG, 0, p);
+    p.add(wire(new THREE.Vector3(-5.4, -HANG + 1, 0), new THREE.Vector3(0, 0, 0), 0.07, M.steel));
+    p.add(wire(new THREE.Vector3(5.4, -HANG + 1, 0), new THREE.Vector3(0, 0, 0), 0.07, M.steel));
+    mk(new THREE.TorusGeometry(0.28, 0.07, 8, 14), M.steel, 0, 0.25, 0, p);
+  });
+  S3.panFloor = -HANG + 0.25;
+}
+
+
+/* ---------- гирі ---------- */
+function knobGeo(r, h) {
+  const p = [[0, 0], [r, 0], [r, h * 0.32], [r * 0.72, h * 0.42], [r * 0.36, h * 0.5], [r * 0.34, h * 0.72],
+    [r * 0.58, h * 0.8], [r * 0.6, h * 0.95], [r * 0.4, h], [0, h]].map(a => new THREE.Vector2(a[0], a[1]));
+  return new THREE.LatheGeometry(p, 28);
+}
+const KNOB = { 100: [1.6, 2.6], 50: [1.3, 2.2], 20: [1.0, 1.8], 10: [0.85, 1.6], 5: [0.7, 1.4], 2: [0.55, 1.2], 1: [0.45, 1.0] };
+const PLATE = { 0.5: 1.5, 0.2: 1.25, 0.1: 1.1, 0.05: 0.95, 0.02: 0.8, 0.01: 0.7 };
+
+function buildCase() {
+  const cg = new THREE.Group(); cg.position.set(-33, 0, 3); scene.add(cg); S3.caseG = cg;
+  mk(new THREE.BoxGeometry(21, 3.2, 12), M.bakelite, 0, 1.6, 0, cg);
+  const lid = new THREE.Group(); lid.position.set(0, 3.2, -5.6); lid.rotation.x = -0.2; cg.add(lid);
+  mk(new THREE.BoxGeometry(21, 7.5, 0.8), M.bakelite, 0, 3.75, 0, lid);
+  mk(new THREE.BoxGeometry(14, 4.5, 0.1), M.hole, 0, 3.0, 0.45, lid);
+  // розкладка гнізд
+  const rows = [
+    { z: -3.3, ids: [0, 1, 2, 3, 4] },
+    { z: 0.2, ids: [5, 6, 7, 8] },
+    { z: 3.4, ids: [9, 10, 11, 12, 13, 14, 15, 16] }
+  ];
+  rows.forEach(row => {
+    const size = row.ids.map(i => { const v = WEIGHT_VALUES[i]; return v >= 1 ? KNOB[v][0] * 2 : PLATE[v]; });
+    const total = size.reduce((a, b) => a + b, 0) + 0.5 * (size.length - 1);
+    let x = -total / 2;
+    row.ids.forEach((id, j) => {
+      const cx = x + size[j] / 2; x += size[j] + 0.5;
+      const v = WEIGHT_VALUES[id];
+      const wg = new THREE.Group();
+      if (v >= 1) {
+        const k = KNOB[v];
+        mk(new THREE.CylinderGeometry(k[0] + 0.14, k[0] + 0.14, 0.06, 24), M.hole, cx, 3.23, row.z, cg, false);
+        mk(knobGeo(k[0], k[1]), M.nickel, 0, 0, 0, wg);
+      } else {
+        const s = PLATE[v];
+        mk(new THREE.BoxGeometry(s + 0.25, 0.06, s * 0.8 + 0.25), M.hole, cx, 3.23, row.z, cg, false);
+        mk(new THREE.BoxGeometry(s, 0.07, s * 0.8), M.nickel, 0, 0.035, 0, wg);
+        mk(new THREE.BoxGeometry(s * 0.3, 0.32, 0.07), M.nickel, s * 0.3, 0.16, -s * 0.4, wg);
+      }
+      wg.position.set(cx, 3.2, row.z); cg.add(wg);
+      setPick(wg, { type: 'w', id });
+      S3.weights[id] = { id, v, group: wg, home: new THREE.Vector3(cx, 3.2, row.z), onPan: false, tp: null, tq: null };
+    });
+  });
+}
+
+/* слоти на правій шальці: центр, кільце 6, кільце 10 */
+const PAN_SLOTS = (() => {
+  const s = [[0, 0]];
+  for (let i = 0; i < 6; i++) s.push([3.1 * Math.cos(i * Math.PI / 3 + 0.3), 3.1 * Math.sin(i * Math.PI / 3 + 0.3)]);
+  for (let i = 0; i < 10; i++) s.push([4.75 * Math.cos(i * Math.PI / 5), 4.75 * Math.sin(i * Math.PI / 5)]);
+  return s;
+})();
+
+
+function applyCam() {
+  const s = Math.sin(cam.ph);
+  camera.position.set(cam.t.x + cam.r * s * Math.sin(cam.th), cam.t.y + cam.r * Math.cos(cam.ph), cam.t.z + cam.r * s * Math.cos(cam.th));
+  camera.lookAt(cam.t);
+}
+const PAN_LIM = { x: [-45, 65], y: [-2, 42], z: [-35, 45] };
+function panCam(dx, dy) {                       // зсув цілі камери в площині екрана, dx/dy у пікселях
+  const rect = glCanvas.getBoundingClientRect(), k = 2 * cam.r * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, rect.height);
+  camera.updateMatrixWorld(true);
+  const e = camera.matrixWorld.elements;
+  const rx = e[0], ry = e[1], rz = e[2], ux = e[4], uy = e[5], uz = e[6];
+  cam.tween = null;
+  cam.t.x = THREE.MathUtils.clamp(cam.t.x + (-rx * dx + ux * dy) * k, PAN_LIM.x[0], PAN_LIM.x[1]);
+  cam.t.y = THREE.MathUtils.clamp(cam.t.y + (-ry * dx + uy * dy) * k, PAN_LIM.y[0], PAN_LIM.y[1]);
+  cam.t.z = THREE.MathUtils.clamp(cam.t.z + (-rz * dx + uz * dy) * k, PAN_LIM.z[0], PAN_LIM.z[1]);
+  applyCam();
+}
+function flyTo(name) {
+  const p = WP[name]; if (!p) return;
+  cam.tween = { from: { t: cam.t.clone(), r: cam.r, th: cam.th, ph: cam.ph }, to: p, t0: performance.now(), dur: 900 };
+}
+function stepCam(now) {
+  const tw = cam.tween; if (!tw) return;
+  let k = Math.min(1, (now - tw.t0) / tw.dur); k = k * k * (3 - 2 * k);
+  cam.t.set(tw.from.t.x + (tw.to.t[0] - tw.from.t.x) * k, tw.from.t.y + (tw.to.t[1] - tw.from.t.y) * k, tw.from.t.z + (tw.to.t[2] - tw.from.t.z) * k);
+  cam.r = tw.from.r + (tw.to.r - tw.from.r) * k;
+  cam.th = tw.from.th + (tw.to.th - tw.from.th) * k;
+  cam.ph = tw.from.ph + (tw.to.ph - tw.from.ph) * k;
+  if (k >= 1) cam.tween = null;
+  applyCam();
+}
+function pickHit(cx, cy) {
+  const r = glCanvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(pickables, true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o) { if (o.userData && o.userData.pick) return { pk: o.userData.pick, obj: o }; o = o.parent; }
+  }
+  return null;
+}
+const pickAt = (cx, cy) => { const h = pickHit(cx, cy); return h ? h.pk : null; };
+function toScreen(v) {
+  const r = glCanvas.getBoundingClientRect(), p = v.clone().project(camera);
+  return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+}
+/* пікселів на 1 см уздовж осі X біля точки */
+function pxPerCm(x, y, z) { const a = toScreen(new THREE.Vector3(x, y, z)), b = toScreen(new THREE.Vector3(x + 1, y, z)); return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
+function dragWorldPoint(cx, cy, z0) {
+  const r = glCanvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const o = raycaster.ray.origin, d = raycaster.ray.direction;
+  const t = (z0 - o.z) / d.z;
+  return new THREE.Vector3(o.x + d.x * t, o.y + d.y * t, z0);
+}
+function bindEvents() {
+  const ptrs = new Map(); let moved = 0, pinch = 0, hoverReq = false, drag = null, panning = false, mid = null;
+  glCanvas.addEventListener('contextmenu', e => e.preventDefault());
+  glCanvas.addEventListener('pointerdown', e => {
+    glCanvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; drag = null; panning = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2) || !!S3.panMode;
+    if (e.button === 1) e.preventDefault();
+    if (ptrs.size === 1 && !panning && e.button === 0) {
+      const h = pickHit(e.clientX, e.clientY);
+      const kind = h && S3.dragKind ? S3.dragKind(h.pk) : null;
+      if (kind) {
+        drag = { kind, pk: h.pk, obj: h.obj, active: false, x0: e.clientX };
+        if (kind === 'item') { const w = new THREE.Vector3(); h.obj.getWorldPosition(w); drag.z0 = w.z; drag.rec = h.pk.type === 'w' ? S3.weights[h.pk.id] : S3.bodies[h.pk.id]; }
+        if (kind === 'gap') { drag.ppc = pxPerCm(h.pk.id === 'caliper' ? CAL.x : MIC.x, 0.5, h.pk.id === 'caliper' ? CAL.z : MIC.z); if (S3.onGapStart) S3.onGapStart(); }
+      }
+    }
+    if (ptrs.size === 2) { drag = null; panning = false; const a = [...ptrs.values()]; pinch = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); mid = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; }
+  });
+  glCanvas.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId);
+    if (!p) {
+      if (!hoverReq) { hoverReq = true; requestAnimationFrame(() => { hoverReq = false; const h = pickHit(e.clientX, e.clientY); glCanvas.style.cursor = h ? (S3.dragKind && S3.dragKind(h.pk) ? 'grab' : 'pointer') : 'default'; }); }
+      return;
+    }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (ptrs.size === 2) {
+      const a = [...ptrs.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      if (pinch) cam.r = THREE.MathUtils.clamp(cam.r * pinch / d, 16, 190); pinch = d; cam.tween = null;
+      const m = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+      if (mid) { applyCam(); panCam(m.x - mid.x, m.y - mid.y); } else applyCam();
+      mid = m; return;
+    }
+    if (drag && moved > 5) {
+      drag.active = true; glCanvas.style.cursor = 'grabbing';
+      if (drag.kind === 'gap') { if (S3.onGapDrag) S3.onGapDrag((e.clientX - drag.x0) / drag.ppc * 10 * (e.shiftKey ? 0.2 : 1)); return; }
+      if (drag.kind === 'item' && drag.rec) {
+        drag.rec.tp = null; drag.rec.tq = null;
+        const w = dragWorldPoint(e.clientX, e.clientY, drag.z0); w.y = Math.max(w.y, 1);
+        const par = drag.obj.parent; drag.obj.position.copy(par.worldToLocal(w)); return;
+      }
+    }
+    if (!drag && moved > 5 && (panning || e.shiftKey)) { glCanvas.style.cursor = 'move'; panCam(dx, dy); return; }
+    if (!drag && moved > 5) {
+      cam.tween = null; cam.th = THREE.MathUtils.clamp(cam.th - dx * 0.006, -1.3, 1.3);
+      cam.ph = THREE.MathUtils.clamp(cam.ph - dy * 0.006, 0.12, 1.5); applyCam();
+    }
+  });
+  const up = e => {
+    if (ptrs.has(e.pointerId) && ptrs.size === 1) {
+      if (drag && drag.active) {
+        if (drag.kind === 'item' && S3.onDrop) S3.onDrop(drag.pk, e.clientX, e.clientY);
+      } else if (moved <= 5 && e.button === 0) { const pk = pickAt(e.clientX, e.clientY); if (pk && S3.onPick) S3.onPick(pk); }
+    }
+    drag = null; ptrs.delete(e.pointerId); pinch = 0; mid = null; panning = false; glCanvas.style.cursor = S3.panMode ? 'move' : 'default';
+  };
+  glCanvas.addEventListener('pointerup', up);
+  glCanvas.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = 0; mid = null; panning = false; drag = null; });
+  glCanvas.addEventListener('wheel', e => {
+    e.preventDefault(); cam.tween = null;
+    cam.r = THREE.MathUtils.clamp(cam.r * Math.exp(e.deltaY * 0.0012), 16, 190); applyCam();
+  }, { passive: false });
+}
+
+
+/* ---------- додаткові матеріали ---------- */
+function extraMaterials() {
+  M.glass = new THREE.MeshPhongMaterial({ color: 0xcfe6ee, transparent: true, opacity: 0.26, shininess: 120, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false });
+  M.glassEdge = new THREE.MeshPhongMaterial({ color: 0xdff1f6, transparent: true, opacity: 0.6, shininess: 120, specular: 0xffffff });
+  M.zn = new THREE.MeshPhongMaterial({ color: 0xaeb4bb, specular: 0xffffff, shininess: 60 });
+  M.paraf = new THREE.MeshStandardMaterial({ color: 0xefe7cf, roughness: 0.55 });
+  M.lead = new THREE.MeshPhongMaterial({ color: 0x4a4d52, specular: 0xaaaaaa, shininess: 70 });
+  M.thread = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
+  M.red = new THREE.MeshBasicMaterial({ color: 0xc62828 });
+  M.cap = new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.5 });
+  M.cap2 = new THREE.MeshStandardMaterial({ color: 0x2f6fb3, roughness: 0.5 });
+}
+const KIND_MAT = k => ({ alu: M.alu, zn: M.zn, cu: M.cu, beech: M.woodM, pine: M.pine, paraf: M.paraf, lead: M.lead })[k];
+
+/* ---------- гачок і нитки під лівою шалькою ---------- */
+function buildHook() {
+  const p = S3.pan[0];
+  p.add(wire(new THREE.Vector3(0, -HANG, 0), new THREE.Vector3(0, HOOK_Y + 0.3, 0), 0.07, M.steel));
+  mk(new THREE.TorusGeometry(0.32, 0.07, 8, 16), M.steel, 0, HOOK_Y, 0, p);
+  S3.thr = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 5), M.thread); m.visible = false; p.add(m); return m; });
+}
+function setThread(m, a, b) {
+  const d = new THREE.Vector3().subVectors(b, a), L = d.length();
+  m.visible = true; m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, Math.max(L, 0.01), 1);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+}
+function stepThreads() {
+  const I = S3.items, p0 = S3.pan[0], L = S3.curLeft;
+  S3.thr.forEach(t => { t.visible = false; });
+  const hookP = new THREE.Vector3(0, HOOK_Y + 0.3, 0);
+  const top = r => new THREE.Vector3(r.group.position.x, r.group.position.y + r.h / 2 + 0.35, 0);
+  if (L === 'b1hook' && I.b1.group.parent === p0) setThread(S3.thr[0], hookP, top(I.b1));
+  if (L === 'pair' && I.b1.group.parent === p0 && I.b2.group.parent === p0) {
+    setThread(S3.thr[0], hookP, top(I.b2));
+    setThread(S3.thr[1], new THREE.Vector3(I.b2.group.position.x, I.b2.group.position.y - I.b2.h / 2, 0), top(I.b1));
+  }
+}
+
+/* ---------- стакани, тіла, пікнометр ---------- */
+function labelTex(txt) {
+  return canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = '#f7f6f1'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8a8f96'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8);
+    x.fillStyle = '#15202b'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let fs = 54; x.font = 'bold ' + fs + 'px sans-serif';
+    while (x.measureText(txt).width > w - 24 && fs > 18) { fs -= 2; x.font = 'bold ' + fs + 'px sans-serif'; }
+    x.fillText(txt, w / 2, h / 2 + 2);
+  });
+}
+function buildBeaker() {
+  const g = new THREE.Group();
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 15.5, 48, 1, true), M.glass); wall.position.y = 7.75; wall.renderOrder = 3; g.add(wall);
+  const bot = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.3, 48), M.glass); bot.position.y = 0.15; bot.renderOrder = 3; g.add(bot);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.14, 8, 48), M.glassEdge); rim.rotation.x = Math.PI / 2; rim.position.y = 15.5; g.add(rim);
+  const lm = new THREE.MeshPhongMaterial({ color: 0x8fc4e6, transparent: true, opacity: 0.5, shininess: 80, depthWrite: false });
+  const liq = new THREE.Mesh(new THREE.CylinderGeometry(5.05, 5.05, 13.7, 48), lm); liq.position.y = 0.3 + 6.85; liq.renderOrder = 2; g.add(liq);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: labelTex('вода') }));
+  lab.position.set(0, 7.4, 5.26); g.add(lab);
+  g.userData.liq = liq; g.userData.lab = lab;
+  return g;
+}
+function setBeaker(g, text, col, op) {
+  g.userData.lab.material.map = labelTex(text); g.userData.lab.material.needsUpdate = true;
+  g.userData.liq.material.color.setHex(col); g.userData.liq.material.opacity = op;
+}
+function cylBody(r, h, mat) {
+  const g = new THREE.Group();
+  mk(new THREE.CylinderGeometry(r, r, h, 40), mat, 0, 0, 0, g);
+  const e = mk(new THREE.TorusGeometry(0.22, 0.06, 8, 14), M.steel, 0, h / 2 + 0.2, 0, g); e.rotation.y = Math.PI / 2; e.castShadow = false;
+  return g;
+}
+const PY = [[0, 0], [1.6, 0.08], [2.7, 0.7], [3.35, 1.9], [3.4, 3.1], [2.95, 4.5], [2.0, 5.6], [1.05, 6.25], [0.62, 6.7], [0.6, 7.3], [0.6, 8.2], [0.85, 8.45]];
+const MARK_Y = 7.0;
+function pycLiquidGeo(top) {
+  const pts = [];
+  for (let i = 0; i < PY.length; i++) {
+    const rr = Math.max(0, PY[i][0] - 0.12), y = PY[i][1];
+    if (y >= top) {
+      const a = PY[i - 1], t = (top - a[1]) / (y - a[1]);
+      pts.push(new THREE.Vector2(Math.max(0, a[0] + (PY[i][0] - a[0]) * t - 0.12), top)); break;
+    }
+    pts.push(new THREE.Vector2(rr, y + 0.02));
+  }
+  pts.push(new THREE.Vector2(0, top));
+  return new THREE.LatheGeometry(pts, 36);
+}
+function buildPyc() {
+  const g = new THREE.Group();
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(PY.map(a => new THREE.Vector2(a[0], a[1])), 40), M.glass); glass.renderOrder = 3; g.add(glass);
+  const ring = mk(new THREE.TorusGeometry(0.64, 0.035, 6, 28), M.red, 0, MARK_Y, 0, g, false); ring.rotation.x = Math.PI / 2;
+  const liqM = new THREE.MeshPhongMaterial({ color: 0x8fc4e6, transparent: true, opacity: 0.55, shininess: 80, depthWrite: false, side: THREE.DoubleSide });
+  const liq = new THREE.Mesh(pycLiquidGeo(MARK_Y), liqM); liq.renderOrder = 2; g.add(liq); g.userData.liq = liq;
+  const shot = new THREE.Group(); const rnd = mulberry32(5);
+  for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, rr = Math.sqrt(rnd()) * 1.7; const s = mk(new THREE.SphereGeometry(0.27, 10, 8), M.lead, Math.cos(a) * rr, 0.42 + rnd() * 0.5, Math.sin(a) * rr, shot, false); s.userData.s = 1; }
+  shot.visible = false; g.add(shot); g.userData.shot = shot;
+  return g;
+}
+function buildDish() {
+  const g = new THREE.Group();
+  const prof = [[0, 0.04], [2.6, 0.04], [3.3, 0.34], [3.5, 0.55]].map(a => new THREE.Vector2(a[0], a[1]));
+  const d = new THREE.Mesh(new THREE.LatheGeometry(prof, 36), M.glass); d.renderOrder = 3; g.add(d);
+  const pile = new THREE.Group(); const rnd = mulberry32(11);
+  for (let i = 0; i < 44; i++) { const a = rnd() * 6.28, rr = Math.sqrt(rnd()) * 2.0; const s = mk(new THREE.SphereGeometry(0.3, 10, 8), M.lead, Math.cos(a) * rr, 0.42 + (2.0 - rr) * 0.14 + rnd() * 0.12, Math.sin(a) * rr, pile, false); }
+  g.add(pile); g.userData.pile = pile;
+  return g;
+}
+function buildWash() {
+  const g = new THREE.Group();
+  mk(new THREE.CylinderGeometry(2.3, 2.3, 8.5, 28), M.glass, 0, 4.25, 0, g, false).renderOrder = 3;
+  mk(new THREE.CylinderGeometry(2.15, 2.15, 6.2, 28), new THREE.MeshPhongMaterial({ color: 0x8fc4e6, transparent: true, opacity: 0.5, depthWrite: false }), 0, 3.4, 0, g, false).renderOrder = 2;
+  mk(new THREE.CylinderGeometry(0.9, 2.2, 1.6, 24), M.cap, 0, 9.3, 0, g);
+  const n = mk(new THREE.CylinderGeometry(0.22, 0.3, 4.2, 10), M.cap, 0.9, 11.2, 0, g); n.rotation.z = -0.75;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8), new THREE.MeshBasicMaterial({ map: labelTex('H₂O дист.') })); lab.position.set(0, 4.2, 2.32); g.add(lab);
+  return g;
+}
+function dropPick(group) {
+  for (let i = pickables.length - 1; i >= 0; i--) if (pickables[i] === group) pickables.splice(i, 1);
+}
+function addItem(id, group, h, pick) {
+  const old = S3.items[id];
+  if (old) { dropPick(old.group); if (old.group.parent) old.group.parent.remove(old.group); }
+  scene.add(group); setPick(group, pick || { type: 'item', id });
+  S3.items[id] = { id, group, h, tp: null, tq: null };
+  return S3.items[id];
+}
+/* створити (перестворити) тіла, стакани, дріб відповідно до зразків і варіанта */
+S3.build = function (st) {
+  const T = st.tru, s1 = SPEC1[st.spec.s1], s2 = SPEC2[st.spec.s2], lq = LIQS[st.spec.liq], so = SOLS[st.spec.sol];
+  const h1 = T.V1 / Math.PI, h2 = T.V2 / Math.PI;                    // d = 20 мм → r = 1 см
+  addItem('b1', cylBody(1, h1, KIND_MAT(s1.kind)), h1, { type: 'item', id: 'b1' });
+  addItem('b2', cylBody(1, h2, KIND_MAT(s2.kind)), h2, { type: 'item', id: 'b2' });
+  if (!S3.items.bkW) { addItem('bkW', buildBeaker(), 15.5, { type: 'item', id: 'bkW' }); addItem('bkL', buildBeaker(), 15.5, { type: 'item', id: 'bkL' }); setBeaker(S3.items.bkW.group, 'вода', 0x8fc4e6, 0.5); }
+  setBeaker(S3.items.bkL.group, lq.short, lq.col, 0.55);
+  if (!S3.items.pyc) { addItem('pyc', buildPyc(), 8.5, { type: 'item', id: 'pyc' }); addItem('solid', buildDish(), 0.6, { type: 'item', id: 'solid' }); addItem('wash', buildWash(), 12, { type: 'item', id: 'wash' }); }
+  const mat = KIND_MAT(so.kind);
+  S3.items.pyc.group.userData.shot.children.forEach(c => { c.material = mat; });
+  S3.items.solid.group.userData.pile.children.forEach(c => { c.material = mat; });
+  S3.layout(st, true);
+};
+/* розставити всі предмети за станом st */
+S3.layout = function (st, snap) {
+  scene.updateMatrixWorld(true);
+  const L = st.left, I = S3.items, p0 = S3.pan[0], pf = S3.panFloor;
+  S3.curLeft = L;
+  const put = (rec, parent, x, y, z) => {
+    if (rec.group.parent !== parent) parent.attach(rec.group);
+    rec.tp = new THREE.Vector3(x, y, z); rec.tq = new THREE.Quaternion();
+    if (snap) { rec.group.position.copy(rec.tp); rec.group.quaternion.identity(); }
+  };
+  const h1 = I.b1.h, h2 = I.b2.h;
+  if (L === 'b1pan') put(I.b1, p0, 0, pf + h1 / 2, 0);
+  else if (L === 'b1hook') put(I.b1, p0, 0, HOOK_Y - 9.6 - h1 / 2, 0);
+  else if (L === 'pair') put(I.b1, p0, 0, HOOK_Y - 5.6 - h2 - 1.2 - h1 / 2 - 0.35, 0);
+  else put(I.b1, scene, 27, h1 / 2, 12);
+  if (L === 'b2pan') put(I.b2, p0, 0, pf + h2 / 2, 0);
+  else if (L === 'pair') put(I.b2, p0, 0, HOOK_Y - 5.6 - h2 / 2, 0);
+  else put(I.b2, scene, 35, h2 / 2, 13);
+  if (L === 'pyc') put(I.pyc, p0, 0, pf, 0); else put(I.pyc, scene, 46, 0, 15);
+  if (L === 'solid') put(I.solid, p0, 0, pf, 0); else put(I.solid, scene, 58, 0, 14);
+  put(I.wash, scene, 60, 0, -3);
+  put(I.bkW, scene, st.vessel === 'water' ? -14 : 33, 0, st.vessel === 'water' ? 0 : -7);
+  put(I.bkL, scene, st.vessel === 'liq' ? -14 : 46, 0, st.vessel === 'liq' ? 0 : -7);
+  I.solid.group.userData.pile.visible = !st.pyc.body;
+  I.pyc.group.userData.shot.visible = st.pyc.body;
+  S3.setPyc(st.pyc);
+};
+S3.setPyc = function (py) {
+  const g = S3.items.pyc.group, liq = g.userData.liq;
+  liq.visible = py.fill;
+  if (py.fill) { liq.geometry.dispose(); liq.geometry = pycLiquidGeo(MARK_Y + py.level / 10); }
+};
+
+/* ---------- анімація ---------- */
+function stepTweens(dt) {
+  const k = 1 - Math.exp(-dt * 12);
+  Object.values(S3.items).forEach(r => { if (r.tp) { r.group.position.lerp(r.tp, k); if (r.tq) r.group.quaternion.slerp(r.tq, k); } });
+  Object.values(S3.weights).forEach(w => { if (w.tp) { w.group.position.lerp(w.tp, k); if (w.tq) w.group.quaternion.slerp(w.tq, k); } });
+}
+function stepBalance(dt) {
+  const b = S3.bal;
+  if (b.arrested) { b.theta *= Math.exp(-dt * 18); b.omega = 0; if (Math.abs(b.theta) < 1e-5) b.theta = 0; }
+  else {
+    const eq = THREE.MathUtils.clamp((b.mL - b.mR) * THETA_PER_G, -0.16, 0.16);
+    const w0 = 2 * Math.PI / 3.5, z = 0.22, n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
+    for (let i = 0; i < n; i++) { const a = -w0 * w0 * (b.theta - eq) - 2 * z * w0 * b.omega; b.omega += a * h; b.theta += b.omega * h; }
+  }
+  S3.beam.rotation.z = b.theta;
+  const s = Math.sin(b.theta), c = Math.cos(b.theta);
+  S3.pan[0].position.set(-ARM * c, LIFT + PIVOT_Y - ARM * s, 0);
+  S3.pan[1].position.set(ARM * c, LIFT + PIVOT_Y + ARM * s, 0);
+  S3.knob.rotation.z += ((b.arrested ? 0 : Math.PI / 2) - S3.knob.rotation.z) * (1 - Math.exp(-dt * 10));
+}
+let lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!S3.active || !S3.ready) { lastT = now; return; }
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now;
+  stepCam(now); stepBalance(dt); stepTweens(dt); stepThreads();
+  renderer.render(scene, camera);
+  if (S3.onFrame) S3.onFrame(dt);
+}
+function resize() {
+  const w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+/* ---------- публічний інтерфейс ---------- */
+S3.init = function (canvas, stage, st) {
+  glCanvas = canvas; stageEl = stage;
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9e6df);
+  camera = new THREE.PerspectiveCamera(36, 1.6, 1, 700);
+  raycaster = new THREE.Raycaster();
+  cam.t = new THREE.Vector3();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9b8465, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+  sun.position.set(-40, 90, 60); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 70, bottom: -50, near: 10, far: 260 });
+  sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; scene.add(sun);
+  makeMaterials(); extraMaterials(); buildRoom(); buildBalance(); buildHook(); buildCase();
+  mk(new THREE.BoxGeometry(16, LIFT, 22), M.woodM, 0, LIFT / 2, 0, scene);          // підставка під терезами
+  S3.build(st);
+  const p = WP.overview; cam.t.set(p.t[0], p.t[1], p.t[2]); cam.r = p.r; cam.th = p.th; cam.ph = p.ph; applyCam();
+  bindEvents(); resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+  S3.ready = true; requestAnimationFrame(frame);
+};
+S3.fly = flyTo;
+S3.setArrest = function (on) {
+  const b = S3.bal;
+  if (!on && b.arrested) b.omega = (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.03);
+  b.arrested = on;
+};
+S3.setLoads = function (mL, mR) { S3.bal.mL = mL; S3.bal.mR = mR; };
+S3.pointerDiv = () => S3.bal.theta / THETA_DIV;
+S3.setWeight = function (id, on) {
+  const w = S3.weights[id]; if (!w) return;
+  scene.updateMatrixWorld(true);
+  if (on) {
+    const used = new Set(Object.values(S3.weights).filter(x => x.onPan && x !== w).map(x => x.slot));
+    let s = 0; while (used.has(s) && s < PAN_SLOTS.length - 1) s++;
+    w.slot = s; w.onPan = true;
+    S3.pan[1].attach(w.group);
+    w.tp = new THREE.Vector3(PAN_SLOTS[s][0], S3.panFloor, PAN_SLOTS[s][1]);
+  } else { w.onPan = false; S3.caseG.attach(w.group); w.tp = w.home.clone(); }
+  w.tq = new THREE.Quaternion();
+};
+S3.setActive = a => { S3.active = a; if (a) resize(); };
+
+const LP = { steel: '#dfe3e7', steel2: '#b9c0c8', ink: '#101418', acc: '#d1342b', plate: '#eceff2' };
+
+function lpSetup(cv) {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.max(240, Math.round(r.width)), H = Math.max(60, Math.round(r.height));
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function lpLine(ctx, x, y1, y2, w, col) {
+  ctx.strokeStyle = col || LP.ink; ctx.lineWidth = w || 1;
+  ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y1); ctx.lineTo(Math.round(x) + 0.5, y2); ctx.stroke();
+}
+function lpTxt(ctx, s, x, y, size, col, align) {
+  ctx.fillStyle = col || LP.ink; ctx.font = (size || 12) + 'px "IBM Plex Mono", ui-monospace, monospace'; ctx.textAlign = align || 'center'; ctx.fillText(s, x, y);
+}
+
+/* штангенциркуль: штанга зверху, ноніус знизу; gap — розсування в мм */
+
+function drawBalanceScale(cv, div, eq) {
+  const { ctx, W, H } = lpSetup(cv);
+  const xc = W / 2, pd = (W - 60) / 24, X = d => xc + d * pd;
+  ctx.fillStyle = '#f7f7f4'; ctx.fillRect(0, 0, W, H);
+  const y0 = 26;
+  for (let i = -10; i <= 10; i++) {
+    lpLine(ctx, X(i), y0, y0 + (i % 5 === 0 ? 30 : 18), i === 0 ? 3 : 1.4);
+    if (i % 5 === 0) lpTxt(ctx, String(Math.abs(i)), X(i), y0 + 46, 13);
+  }
+  if (eq !== null && isFinite(eq)) {
+    const e = Math.max(-12, Math.min(12, eq));
+    ctx.setLineDash([4, 3]); lpLine(ctx, X(e), 6, H - 6, 1.5, '#1f7a4d'); ctx.setLineDash([]);
+  }
+  const d = Math.max(-12.4, Math.min(12.4, div)), px = X(d);
+  ctx.fillStyle = LP.acc; ctx.beginPath(); ctx.moveTo(px, y0 - 2); ctx.lineTo(px - 7, y0 - 16); ctx.lineTo(px + 7, y0 - 16); ctx.closePath(); ctx.fill();
+  lpLine(ctx, px, y0 - 16, y0 + 36, 2, LP.acc);
+  lpTxt(ctx, 'шкала стрілки терезів (поділки)', 10, H - 6, 11, '#5b6876', 'left');
+}
+
+
+/* ===== Стан, інтерфейс, журнал, обробка ===== */
+const LS_KEY = 'lab15-density-v1';
+const $ = id => document.getElementById(id);
+const state = {
+  variant: 1, tab: 'exp', wp: 'overview', meth: 'hyd', alpha: 0.95, auto: false, hint: true, units: 'si',
+  spec: { s1: 0, s2: 0, liq: 0, sol: 0 }, data: null, tru: null, noise: 0, rearm: false,
+  bal: { arrested: true, on: new Set() },
+  left: 'none',                       // none | b1pan | b2pan | b1hook | pair | solid | pyc
+  vessel: 'none',                     // none | water | liq
+  pyc: { fill: false, body: false, level: 0 }
+};
+function emptyData() { return { hyd: { p: [], p1: [], p2: [], p3: [], p4: [] }, pyc: { M: [], m1: [], m2: [] } }; }
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ variant: state.variant, data: state.data, alpha: state.alpha, units: state.units, spec: state.spec, meth: state.meth })); } catch (e) {}
+}
+function load() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (j && j.data && j.data.hyd && j.data.pyc) {
+      state.variant = j.variant || 1; state.data = j.data; state.alpha = j.alpha || 0.95; state.units = j.units === 'g' ? 'g' : 'si'; state.meth = j.meth === 'pyc' ? 'pyc' : 'hyd';
+      if (j.spec) Object.keys(state.spec).forEach(k => { const v = j.spec[k]; if (v >= 0 && v < 3) state.spec[k] = v; });
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+const parseNum = s => { s = String(s).trim().replace(/\s/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); };
+let toastT = 0;
+function toast(msg, kind) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show ' + (kind || '');
+  clearTimeout(toastT); toastT = setTimeout(() => { t.className = 'toast'; }, 4600);
+}
+function fb(id, msg, kind) { const e = $(id); e.textContent = msg; e.className = 'fb ' + (kind || ''); }
+const rollNoise = () => { state.noise = Math.max(-6, Math.min(6, gauss() * 3)); };
+
+/* ---------- «справжні» величини та фізика зважування ---------- */
+function truth() {
+  const T = state.tru, s1 = SPEC1[state.spec.s1], s2 = SPEC2[state.spec.s2], so = SOLS[state.spec.sol], lq = LIQS[state.spec.liq];
+  return { V1: T.V1, V2: T.V2, m1: s1.rho * T.V1 * 1e-3, m2: s2.rho * T.V2 * 1e-3, Ms: T.Ms, rs: so.rho, Vs: T.Ms * 1e3 / so.rho, rl: lq.rho };
+}
+/* ефективна «вага» вантажу зліва в грамах (з урахуванням архімедової сили) */
+function leftEff() {
+  const t = truth(), v = state.vessel, rv = v === 'water' ? RW_TRUE : v === 'liq' ? t.rl : RA;
+  const buoy = V => rv * V * 1e-3;
+  switch (state.left) {
+    case 'b1pan': return t.m1 - RA * t.V1 * 1e-3;
+    case 'b2pan': return t.m2 - RA * t.V2 * 1e-3;
+    case 'b1hook': return t.m1 - buoy(t.V1);
+    case 'pair': return t.m1 + t.m2 - buoy(t.V1 + t.V2);
+    case 'solid': return t.Ms - RA * t.Vs * 1e-3;
+    case 'pyc': {
+      const p = state.pyc;
+      if (!p.fill) return MP - RA * VG * 1e-3;
+      const Vw = V0 + A_NECK * p.level * 0.1 - (p.body ? t.Vs : 0);
+      return MP + (RW_TRUE * Vw + (p.body ? t.rs * t.Vs : 0)) * 1e-3 - RA * (V0 + VG) * 1e-3;
+    }
+  }
+  return 0;
+}
+function sumRight() { let s = 0; state.bal.on.forEach(i => { s += WEIGHT_VALUES[i]; }); return Math.round(s * 1000) / 1000; }
+function updateLoads() {
+  const mL = state.left === 'none' ? 0 : leftEff() + state.noise * 1e-3;
+  const mR = sumRight() * (1 - RA / RBR);
+  S3.setLoads(mL, mR); return { mL, mR };
+}
+/* яка величина записується при поточному розташуванні */
+function detectQty() {
+  const L = state.left, v = state.vessel, py = state.pyc;
+  const q = (grp, key, label) => ({ grp, key, label });
+  if (L === 'none') return { err: 'На лівій шальці й на підвісі нічого немає: покладіть тіло, пікнометр або дріб.' };
+  if (L === 'b1pan') return q('hyd', 'p', 'p — вага тіла 1 у повітрі');
+  if (L === 'b1hook') return v === 'water' ? q('hyd', 'p1', 'p₁ — вага тіла 1 у воді') : v === 'liq' ? q('hyd', 'p4', 'p₄ — вага тіла 1 у досліджуваній рідині') : q('hyd', 'p', 'p — вага тіла 1 у повітрі (на підвісі)');
+  if (L === 'b2pan') return q('hyd', 'p2', 'p₂ — вага тіла 2 (що плаває) у повітрі');
+  if (L === 'pair') return v === 'water' ? q('hyd', 'p3', 'p₃ — загальна вага зв’язаних тіл 1 і 2 у воді') : { err: 'Зв’язані тіла зважують у воді: поставте під шальку стакан з водою (зі зніманням тіл з підвісу).' };
+  if (L === 'solid') return q('pyc', 'M', 'M — маса важків, що зрівноважують тіло в повітрі');
+  if (L === 'pyc') {
+    if (!py.fill) return { err: 'Порожній пікнометр у таблицю не заносять. Зніміть його з терезів і налийте воду до мітки.' };
+    if (Math.abs(py.level) > 0.15) return { err: 'Рівень рідини не на мітці (' + (py.level > 0 ? '+' : '−') + fx(Math.abs(py.level), 2) + ' мм). Зніміть пікнометр і доведіть рівень до мітки (±0,1 мм) — інакше маса буде хибною.' };
+    return py.body ? q('pyc', 'm2', 'm₂ — пікнометр з водою та зануреним тілом') : q('pyc', 'm1', 'm₁ — пікнометр, наповнений водою');
+  }
+  return { err: '' };
+}
+const GRP_NAMES = { p: 'p', p1: 'p₁', p2: 'p₂', p3: 'p₃', p4: 'p₄', M: 'M', m1: 'm₁', m2: 'm₂' };
+
+/* ---------- дії на лабораторному столі ---------- */
+function needArrest() {
+  if (!state.bal.arrested) { toast('Терези не аретировані! Класти й знімати тіла, гирі та стакан можна лише на аретированих терезах.', 'warn'); return true; }
+  return false;
+}
+function relayout() { rollNoise(); state.rearm = false; S3.layout(state); updateLoads(); updatePanel(); }
+function toggleArrest() {
+  state.bal.arrested = !state.bal.arrested; S3.setArrest(state.bal.arrested);
+  if (state.bal.arrested) state.rearm = false; else rollNoise();
+  updateLoads(); updatePanel();
+}
+function toggleWeight(i) {
+  if (needArrest()) return;
+  const on = !state.bal.on.has(i);
+  if (on) state.bal.on.add(i); else state.bal.on.delete(i);
+  S3.setWeight(i, on); updateLoads(); updatePanel();
+}
+function setLeft(c) {
+  if (needArrest()) return;
+  if (c === state.left) c = 'none';
+  if (c === 'solid' && state.pyc.body) return toast('Тіло вже в пікнометрі.', 'warn');
+  state.left = c; relayout();
+}
+function setVessel(v) {
+  if (needArrest()) return;
+  if (v === state.vessel) return;
+  if (state.left === 'b1hook' || state.left === 'pair') return toast('Спершу зніміть тіла з підвісу: стакан підставляють під порожній підвіс.', 'warn');
+  state.vessel = v; relayout();
+}
+function pycBusy() {
+  if (state.left === 'pyc') { toast('Спершу зніміть пікнометр з терезів (на аретированих терезах).', 'warn'); return true; }
+  return false;
+}
+function pycFill() {
+  if (pycBusy()) return;
+  if (state.pyc.fill) return toast('Пікнометр уже наповнено. Для нового досліду спорожніть і висушіть його.', 'warn');
+  state.pyc.fill = true; state.pyc.level = r2(0.5 + Math.random() * 0.8); relayout();
+  toast('Налито з надлишком: рівень вище мітки. Відберіть зайве смужкою фільтрувального паперу до мітки (дивіться лупу).', '');
+}
+function pycBody() {
+  if (pycBusy()) return;
+  if (!state.pyc.fill) return toast('Спершу наповніть пікнометр водою до мітки й зважте його (m₁).', 'warn');
+  if (state.pyc.body) return toast('Тіло вже в пікнометрі.', 'warn');
+  if (state.left === 'solid') return toast('Зніміть дріб із шальки: його потрібно взяти з чашки.', 'warn');
+  state.pyc.body = true; state.pyc.level = r2(0.4 + Math.random() * 0.9); relayout();
+  toast('Тіло занурено, зайва вода витекла. Доведіть рівень до мітки.', '');
+}
+function pycEmpty() {
+  if (pycBusy()) return;
+  state.pyc = { fill: false, body: false, level: 0 }; relayout();
+}
+function pycLevel(d) {
+  if (pycBusy()) return;
+  if (!state.pyc.fill) return toast('Пікнометр порожній.', 'warn');
+  state.pyc.level = Math.max(-3, Math.min(3, r2(state.pyc.level + d))); S3.setPyc(state.pyc); rollNoise(); state.rearm = false; updateLoads(); updatePanel();
+}
+function submitMass() {
+  const q = detectQty();
+  if (q.err) return fb('massFb', q.err, 'bad');
+  const { mL, mR } = updateLoads();
+  if (state.bal.arrested) return fb('massFb', 'Відпустіть аретир і дочекайтеся, поки стрілка коливатиметься біля нуля.', 'bad');
+  const d = mL - mR;
+  if (Math.abs(d) > BAL.tol) return fb('massFb', 'Терези не врівноважені: стрілка зміщується в бік ' + (d > 0 ? 'лівої' : 'правої') + ' шальки. ' + (d > 0 ? 'Додайте гирі.' : 'Зніміть найменшу гирю або замініть на меншу.'), 'bad');
+  if (state.rearm) return fb('massFb', 'Це зважування вже записано. Аретируйте терези й відпустіть знову, щоб виконати наступне.', 'bad');
+  const exp = Math.round(sumRight() * 100) / 100; let v;
+  if (state.auto) v = exp;
+  else {
+    v = parseNum($('massIn').value);
+    if (isNaN(v)) return fb('massFb', 'Введіть суму гир на правій шальці в грамах.', 'bad');
+    if (Math.abs(v - exp) > 0.0005) return fb('massFb', 'Сума гир інша. Додайте маси гир на шальці ще раз: від більших до менших, мг — у частках грама.', 'bad');
+  }
+  const arr = state.data[q.grp][q.key]; arr.push(exp); state.rearm = true; save();
+  $('massIn').value = '';
+  fb('massFb', 'Записано: ' + GRP_NAMES[q.key] + ' = ' + fx(exp, 2) + ' г (запис № ' + arr.length + ').  Для наступного зважування аретируйте терези й відпустіть знову.', 'ok');
+  updatePanel();
+}
+
+/* ---------- зразки та варіант ---------- */
+function resetBench() {
+  state.bal.on.forEach(i => S3.setWeight(i, false)); state.bal.on.clear();
+  state.left = 'none'; state.vessel = 'none'; state.pyc = { fill: false, body: false, level: 0 };
+  state.bal.arrested = true; S3.setArrest(true); state.rearm = false; rollNoise();
+}
+function applyVariant(v, keep) {
+  state.variant = v; state.tru = makeVariant(v);
+  if (!keep) state.data = emptyData();
+  if (S3.ready) { resetBench(); S3.build(state); updateLoads(); }
+  save(); updatePanel();
+}
+function setSpec(g, i) {
+  if (state.spec[g] === i) return;
+  const hasHyd = Object.values(state.data.hyd).some(a => a.length), hasPyc = Object.values(state.data.pyc).some(a => a.length);
+  state.spec[g] = i;
+  let cleared = false;
+  if (g === 'sol') { if (hasPyc) { state.data.pyc = emptyData().pyc; cleared = true; } }
+  else if (hasHyd) { state.data.hyd = emptyData().hyd; cleared = true; }
+  resetBench(); S3.build(state); updateLoads(); save(); renderSpecs(); updatePanel();
+  toast('Зразок змінено' + (cleared ? ': виміри відповідного методу очищено.' : '.'), cleared ? 'warn' : 'ok');
+}
+function renderSpecs() {
+  const mk = (id, list, g, nameOf, colOf) => {
+    $(id).innerHTML = list.map((x, i) => '<button data-g="' + g + '" data-i="' + i + '" class="' + (state.spec[g] === i ? 'on' : '') + '"><span class="sdot" style="background:' + colOf(x) + '"></span>' + nameOf(x) + '</button>').join('');
+  };
+  mk('seg1', SPEC1, 's1', x => x.mat, x => KIND_COL[x.kind]);
+  mk('seg2', SPEC2, 's2', x => x.mat, x => KIND_COL[x.kind]);
+  mk('segL', LIQS, 'liq', x => x.short, x => '#' + x.col.toString(16).padStart(6, '0'));
+  mk('segS', SOLS, 'sol', x => x.short, x => KIND_COL[x.kind]);
+}
+
+/* ---------- панель керування ---------- */
+function setMethod(m) {
+  state.meth = m; save(); updatePanel();
+  if (state.wp !== 'overview') setWorkplace(m === 'pyc' ? 'pyc' : 'scale');
+}
+function syncLoupe() {
+  $('loupeWrap').hidden = state.wp === 'overview'; $('loupe2').hidden = !(state.meth === 'pyc' && state.wp !== 'overview');
+}
+function setWorkplace(wp) {
+  state.wp = wp; S3.fly(wp);
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === wp));
+  syncLoupe();
+  $('hudWp').textContent = { overview: 'Огляд лабораторії', scale: 'Терези з підвісом і стаканом', pyc: 'Пікнометр і хімічна посуда' }[wp];
+  drawLoupe();
+}
+function updatePanel() {
+  document.querySelectorAll('#methSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === state.meth)); syncLoupe();
+  $('sec-hyd').hidden = state.meth !== 'hyd'; $('sec-pyc').hidden = state.meth !== 'pyc';
+  $('hudBody').textContent = state.meth === 'hyd' ? 'Гідростатичний метод' : 'Пікнометричний метод';
+  $('arrPill').textContent = 'Аретир: ' + (state.bal.arrested ? 'затиснуто' : 'відпущено');
+  $('btnArrest').textContent = state.bal.arrested ? 'Відпустити аретир' : 'Затиснути аретир';
+  document.querySelectorAll('#wGrid .wbtn').forEach(b => b.classList.toggle('on', state.bal.on.has(Number(b.dataset.i))));
+  const on = [...state.bal.on].sort((a, b) => a - b).map(i => wLabel(WEIGHT_VALUES[i]));
+  $('panChips').innerHTML = on.length ? on.map(t => '<span class="chip">' + t + '</span>').join('') + '<span class="chip">Σ = ' + fx(sumRight(), 2) + ' г</span>' : '<span class="muted">На правій шальці гир немає.</span>';
+  document.querySelectorAll('#cfgBtns .btn').forEach(b => b.classList.toggle('on', b.dataset.c === state.left));
+  document.querySelectorAll('#vesBtns .btn').forEach(b => b.classList.toggle('on', b.dataset.v === state.vessel));
+  document.querySelector('#vesBtns [data-v="liq"]').textContent = LIQS[state.spec.liq].short;
+  const q = detectQty(), msg = q.err ? q.err : 'Зараз вимірюється: ' + q.label;
+  const el = $(state.meth === 'hyd' ? 'whatNow' : 'whatNow2'); el.textContent = msg; el.className = 'note' + (q.err ? ' warn' : ' good');
+  const H = state.data.hyd, P = state.data.pyc;
+  $('progHyd').innerHTML = ['p', 'p1', 'p2', 'p3', 'p4'].map(k => '<span class="pg' + (H[k].length >= 3 ? ' ok' : '') + '">' + GRP_NAMES[k] + '·' + H[k].length + '</span>').join('');
+  $('progPyc').innerHTML = ['M', 'm1', 'm2'].map(k => '<span class="pg' + (P[k].length >= 3 ? ' ok' : '') + '">' + GRP_NAMES[k] + '·' + P[k].length + '</span>').join('');
+  const py = state.pyc;
+  $('pycState').textContent = 'Пікнометр: ' + (!py.fill ? 'порожній, сухий' : (py.body ? 'вода + тіло' : 'вода') + ', рівень ' + (py.level > 0 ? '+' : py.level < 0 ? '−' : '') + fx(Math.abs(py.level), 2) + ' мм від мітки') + (py.body ? '' : '; дріб — у чашці');
+  $('btnPycPan').classList.toggle('on', state.left === 'pyc'); $('btnSolidPan').classList.toggle('on', state.left === 'solid');
+  $('btnPycPan').textContent = state.left === 'pyc' ? 'Зняти пікнометр з терезів' : 'Пікнометр на ліву шальку';
+  $('btnSolidPan').textContent = state.left === 'solid' ? 'Зняти дріб з терезів' : 'Дріб (тіло) на ліву шальку';
+  $('massLbl').textContent = 'Сума гир на правій шальці, г (' + (q.err ? '—' : GRP_NAMES[q.key]) + ')';
+}
+function handlePick(pk) {
+  if (pk.type === 'arrest') toggleArrest();
+  else if (pk.type === 'w') toggleWeight(pk.id);
+  else if (pk.type === 'item') {
+    const id = pk.id, L = state.left;
+    if (['b1', 'b2', 'bkW', 'bkL'].includes(id) && state.meth !== 'hyd') setMethod('hyd');
+    if (['pyc', 'solid', 'wash'].includes(id) && state.meth !== 'pyc') setMethod('pyc');
+    if (id === 'b1') setLeft(L === 'b1hook' ? 'b1hook' : L === 'pair' ? 'pair' : 'b1pan');
+    else if (id === 'b2') setLeft(L === 'pair' ? 'pair' : 'b2pan');
+    else if (id === 'bkW') setVessel(state.vessel === 'water' ? 'none' : 'water');
+    else if (id === 'bkL') setVessel(state.vessel === 'liq' ? 'none' : 'liq');
+    else if (id === 'pyc') setLeft('pyc');
+    else if (id === 'solid') setLeft('solid');
+    else if (id === 'wash') pycFill();
+  }
+}
+
+/* ---------- лупа: шкала терезів і шийка пікнометра ---------- */
+function drawNeck(cv, py) {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(60, Math.round(r.width)), H = Math.max(60, Math.round(r.height));
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#f7f7f4'; ctx.fillRect(0, 0, W, H);
+  const cx = W * 0.55, y0 = H * 0.5, k = (H - 20) / 5, tw = 20;              // 5 мм по висоті; k px на 1 мм
+  ctx.strokeStyle = LP.ink; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx - tw, 0); ctx.lineTo(cx - tw, H); ctx.moveTo(cx + tw, 0); ctx.lineTo(cx + tw, H); ctx.stroke();
+  if (py.fill) {
+    const yl = y0 - py.level * k;
+    ctx.fillStyle = 'rgba(120,180,225,.55)'; ctx.fillRect(cx - tw + 1, Math.max(0, yl), tw * 2 - 2, H - Math.max(0, yl));
+    ctx.strokeStyle = '#1b5a8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - tw + 1, yl - 4); ctx.quadraticCurveTo(cx, yl + 5, cx + tw - 1, yl - 4); ctx.stroke();
+  }
+  ctx.strokeStyle = '#c62828'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(cx - tw - 12, y0); ctx.lineTo(cx + tw + 12, y0); ctx.stroke();
+  ctx.strokeStyle = '#55646b'; ctx.lineWidth = 1;
+  for (let i = -20; i <= 20; i++) { const y = y0 - i * 0.25 * k; if (y < 2 || y > H - 2 || i === 0) continue; const len = i % 4 === 0 ? 12 : 6; ctx.beginPath(); ctx.moveTo(cx + tw, y); ctx.lineTo(cx + tw + len, y); ctx.stroke(); if (i % 4 === 0) lpTxt(ctx, (i > 0 ? '+' : '−') + Math.abs(i / 4), cx + tw + 16, y + 4, 10, '#55646b', 'left'); }
+  lpTxt(ctx, 'мітка', cx - tw - 14, y0 + 4, 11, '#c62828', 'right');
+  lpTxt(ctx, 'мм від мітки', W - 4, 12, 10, '#55646b', 'right');
+}
+function drawLoupe() {
+  if (state.wp === 'overview' || state.tab !== 'exp') return;
+  const { mL, mR } = updateLoads();
+  const eq = state.hint && state.left !== 'none' ? THREE.MathUtils.clamp((mL - mR) * THETA_PER_G, -0.16, 0.16) / THETA_DIV : null;
+  drawBalanceScale($('loupe'), S3.pointerDiv(), eq);
+  if (!$('loupe2').hidden) drawNeck($('loupe2'), state.pyc);
+}
+
+/* ===== ЖУРНАЛ ===== */
+const dispM = g => state.units === 'si' ? fx(g / 1000, 5) : fx(g, 2);
+function colHead(grp, k, sym) { return '<th>' + sym + ', ' + (state.units === 'si' ? 'кг' : 'г') + ' <button class="del" data-del="' + grp + ':' + k + '" title="Видалити останнє значення" aria-label="Видалити останнє значення ' + sym + '">×</button></th>'; }
+function renderLog() {
+  const H = state.data.hyd, P = state.data.pyc;
+  const hk = ['p', 'p1', 'p2', 'p3', 'p4'], pk = ['M', 'm1', 'm2'];
+  const hn = Math.max(0, ...hk.map(k => H[k].length)), pn = Math.max(0, ...pk.map(k => P[k].length));
+  const full1 = Math.min(...hk.map(k => H[k].length)), full2 = Math.min(...pk.map(k => P[k].length));
+  let t1 = '<table class="data"><thead><tr><th>№</th>' + hk.map(k => colHead('hyd', k, GRP_NAMES[k])).join('') + '</tr></thead><tbody>';
+  if (!hn) t1 += '<tr><td colspan="6">Записів ще немає. Виконайте зважування на вкладці «Дослід».</td></tr>';
+  for (let i = 0; i < hn; i++) t1 += '<tr class="' + (hk.every(k => H[k][i] !== undefined) ? '' : 'part') + '"><td>' + (i + 1) + '</td>' + hk.map(k => '<td>' + (H[k][i] === undefined ? '—' : dispM(H[k][i])) + '</td>').join('') + '</tr>';
+  t1 += '</tbody></table>';
+  let t2 = '<table class="data"><thead><tr><th>№</th><th>ρ<sub>р</sub>, кг/м³</th><th>ρ<sub>п</sub>, кг/м³</th>' + pk.map(k => colHead('pyc', k, GRP_NAMES[k])).join('') + '</tr></thead><tbody>';
+  if (!pn) t2 += '<tr><td colspan="6">Записів ще немає.</td></tr>';
+  for (let i = 0; i < pn; i++) t2 += '<tr class="' + (pk.every(k => P[k][i] !== undefined) ? '' : 'part') + '"><td>' + (i + 1) + '</td><td>' + fx(RW, 0) + '</td><td>' + fx(RA, 1) + '</td>' + pk.map(k => '<td>' + (P[k][i] === undefined ? '—' : dispM(P[k][i])) + '</td>').join('') + '</tr>';
+  t2 += '</tbody></table>';
+  $('logBody').innerHTML =
+    '<article class="card"><header class="ch"><h3>Таблиця 1а. Гідростатичне зважування (маси важків, що зрівноважують вантаж)</h3><span class="tag ' + (full1 >= 3 ? 'ok' : '') + '">повних рядків: ' + full1 + '</span></header><div class="tw">' + t1 + '</div><p class="note">p, p₁, p₂, p₃, p₄ подано масами важків (вага p = mg; у формулах (3)–(5) стоять відношення, тому g скорочується).</p></article>' +
+    '<article class="card"><header class="ch"><h3>Таблиця 2а. Пікнометричний метод</h3><span class="tag ' + (full2 >= 3 ? 'ok' : '') + '">повних рядків: ' + full2 + '</span></header><div class="tw">' + t2 + '</div><p class="note">ρ<sub>р</sub> — густина води (еталонної рідини) при 20 °C, ρ<sub>п</sub> — густина повітря; значення довідкові.</p></article>';
+  document.querySelectorAll('#unitSeg button').forEach(b => b.classList.toggle('on', b.dataset.u === state.units));
+}
+
+/* ===== ОБРОБКА ===== */
+const DEFS = [
+  { id: 'r1', tab: '1б', title: 'Густина тіла 1 (тоне у воді)', grp: 'hyd', keys: ['p', 'p1'], f: F.r1, sym: 'ρ<sub>1</sub>', form: 'ρ<sub>1</sub> = ρ<sub>в</sub>·p / (p − p<sub>1</sub>)', eq: '(3)', ref: 'sol', truth: () => SPEC1[state.spec.s1].rho },
+  { id: 'r2', tab: '1в', title: 'Густина тіла 2 (плаває у воді)', grp: 'hyd', keys: ['p1', 'p2', 'p3'], f: F.r2, sym: 'ρ<sub>2</sub>', form: 'ρ<sub>2</sub> = ρ<sub>в</sub>·p<sub>2</sub> / (p<sub>1</sub> + p<sub>2</sub> − p<sub>3</sub>)', eq: '(4)', ref: 'sol', truth: () => SPEC2[state.spec.s2].rho },
+  { id: 'rl', tab: '1г', title: 'Густина досліджуваної рідини', grp: 'hyd', keys: ['p', 'p1', 'p4'], f: F.rl, sym: 'ρ<sub>рід</sub>', form: 'ρ<sub>рід</sub> = ρ<sub>в</sub>·(p − p<sub>4</sub>) / (p − p<sub>1</sub>)', eq: '(5)', ref: 'liq', truth: () => LIQS[state.spec.liq].rho },
+  { id: 'rt', tab: '2б', title: 'Густина твердого тіла (пікнометричний метод)', grp: 'pyc', keys: ['M', 'm1', 'm2'], f: F.rt, sym: 'ρ<sub>т</sub>', form: 'ρ<sub>т</sub> = [M·ρ<sub>р</sub> − (m<sub>2</sub> − m<sub>1</sub>)·ρ<sub>п</sub>] / [M − (m<sub>2</sub> − m<sub>1</sub>)]', eq: '(9)', ref: 'sol', truth: () => SOLS[state.spec.sol].rho }
+];
+function defRows(d) {
+  const arr = state.data[d.grp], n = Math.min(...d.keys.map(k => arr[k].length)), rows = [];
+  for (let i = 0; i < n; i++) { const r = {}; d.keys.forEach(k => { r[k] = arr[k][i]; }); rows.push(r); }
+  return rows.filter(r => isFinite(d.f(r)));
+}
+const fmtRho = x => fx(x, 1);
+function renderCalc() {
+  const sel = $('alphaSel');
+  if (!sel.options.length) [0.9, 0.95, 0.99].forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = fx(a, 2); sel.appendChild(o); });
+  sel.value = String(state.alpha);
+  let tiles = '', cards = '';
+  DEFS.forEach(d => {
+    const rows = defRows(d), n = rows.length, P = n >= 2 ? processSet(d.f, rows, d.keys, state.alpha) : null;
+    tiles += '<div class="stile' + (P ? '' : ' off') + '"><span class="sl">' + d.sym + ' (табл. ' + d.tab + ')</span><span class="sv">' + (P ? '(' + P.res.v + ' ± ' + P.res.e + ')' : '—') + '</span><span class="su">' + (P ? '·10³ кг/м³ · E = ' + fx(P.E, 2) + ' %' : 'потрібно ≥ 2 повних рядки') + '</span></div>';
+    let c = '<article class="card"><header class="ch"><h3>Таблиця ' + d.tab + '. ' + d.title + '</h3><span class="tag' + (n >= 3 ? ' ok' : '') + '">n = ' + n + '</span></header>';
+    c += '<p class="muted">Формула ' + d.eq + ': ' + d.form + '; ρ<sub>в</sub> = ' + fx(RW, 0) + ' кг/м³' + (d.grp === 'pyc' ? ', ρ<sub>п</sub> = ' + fx(RA, 1) + ' кг/м³' : '') + '.</p>';
+    if (!P) { c += '<p class="note">Для обробки потрібно щонайменше 2 повних рядки в журналі (' + d.keys.map(k => GRP_NAMES[k]).join(', ') + ').</p></article>'; cards += c; return; }
+    let t = '<table class="data"><thead><tr><th>№</th>' + d.keys.map(k => '<th>' + GRP_NAMES[k] + ', г</th>').join('') + '<th>' + d.sym + 'ᵢ, кг/м³</th><th>Δ' + d.sym + 'ᵢ</th><th>(Δ' + d.sym + 'ᵢ)²</th></tr></thead><tbody>';
+    rows.forEach((r, i) => { t += '<tr><td>' + (i + 1) + '</td>' + d.keys.map(k => '<td>' + fx(r[k], 2) + '</td>').join('') + '<td>' + fmtRho(P.rho[i]) + '</td><td>' + fx(P.dev[i], 2) + '</td><td>' + fx(P.sq[i], 2) + '</td></tr>'; });
+    t += '<tr class="sum"><td>сер.</td>' + d.keys.map(() => '<td></td>').join('') + '<td>' + fmtRho(P.mean) + '</td><td></td><td>' + fx(P.sumsq, 2) + '</td></tr></tbody></table>';
+    const steps = '<ol class="steps">' +
+      '<li>Густина в кожному досліді за формулою ' + d.eq + ' (колонка ' + d.sym + 'ᵢ).</li>' +
+      '<li>Середнє: ⟨' + d.sym + '⟩ = Σ' + d.sym + 'ᵢ / n = <b>' + fx(P.mean, 1) + '</b> кг/м³.</li>' +
+      '<li>Похибки окремих вимірювань Δ' + d.sym + 'ᵢ = |⟨' + d.sym + '⟩ − ' + d.sym + 'ᵢ| та їхні квадрати — у таблиці.</li>' +
+      '<li>S = √[Σ(Δ' + d.sym + 'ᵢ)² / (n(n−1))] = <b>' + fx(P.S, 2) + '</b> кг/м³.</li>' +
+      '<li>Для α = ' + fx(state.alpha, 2) + ' і n = ' + n + ': t = <b>' + fx(P.t, 2) + '</b>; випадкова похибка t·S = <b>' + fx(P.rand, 2) + '</b> кг/м³.</li>' +
+      '<li>Приладова похибка з δm = ' + fx(BAL.delta, 3) + ' г (за частинними похідними): δ' + d.sym + ' = <b>' + fx(P.sys, 2) + '</b> кг/м³.</li>' +
+      '<li>Загальна: Δ' + d.sym + ' = √(δ² + (t·S)²) = <b>' + fx(P.tot, 2) + '</b> кг/м³; E = Δ' + d.sym + ' / ⟨' + d.sym + '⟩ · 100 % = <b>' + fx(P.E, 2) + ' %</b>.</li></ol>';
+    c += '<div class="calc2"><div class="tw">' + t + '</div>' + steps + '</div>';
+    c += '<p class="final">' + d.sym + ' = (' + P.res.v + ' ± ' + P.res.e + ')·10³ кг/м³, α = ' + fx(state.alpha, 2) + ', E = ' + fp(P.E, 2) + ' %</p>';
+    const m = matchList(d.ref === 'liq' ? LIQREF : MATERIALS, P.mean, P.tot);
+    c += '<p class="concl">' + (m.hit.length ? 'У межах похибки ' + (d.ref === 'liq' ? 'рідина' : 'речовина') + ' збігається з: <b>' + m.hit.map(h => h.n + ' (' + h.lo + '–' + h.hi + ')').join('; ') + '</b>.' : 'Жодна довідкова ' + (d.ref === 'liq' ? 'рідина' : 'речовина') + ' не збігається з результатом у межах похибки; найближча — ' + m.near.n + ' (' + m.near.lo + '–' + m.near.hi + ' кг/м³). Перевірте вимірювання.') + '</p></article>';
+    cards += c;
+  });
+  $('calcSummary').innerHTML = '<div class="sumgrid">' + tiles + '</div>';
+  $('calcBody').innerHTML = cards;
+}
+function setTab(t) {
+  state.tab = t;
+  ['exp', 'log', 'calc', 'theory'].forEach(k => { $('tab-' + k).hidden = k !== t; });
+  document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  S3.setActive(t === 'exp');
+  if (t === 'log') renderLog(); if (t === 'calc') renderCalc(); if (t === 'exp') { updatePanel(); drawLoupe(); }
+  try { history.replaceState(null, '', '#' + { exp: 'doslid', log: 'zhurnal', calc: 'obrobka', theory: 'teoriya' }[t]); } catch (e) {}
+}
+
+/* ===== ІНІЦІАЛІЗАЦІЯ ===== */
+function initUI() {
+  $('wGrid').innerHTML = WEIGHT_VALUES.map((v, i) => '<button class="wbtn' + (v < 1 ? ' mg' : '') + '" data-i="' + i + '">' + wLabel(v) + '</button>').join('');
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
+  $('methSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMethod(b.dataset.m); });
+  $('specBox').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (b) setSpec(b.dataset.g, Number(b.dataset.i)); });
+  $('wGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) toggleWeight(Number(b.dataset.i)); });
+  $('cfgBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLeft(b.dataset.c); });
+  $('vesBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setVessel(b.dataset.v); });
+  $('btnArrest').onclick = toggleArrest; $('btnMass').onclick = submitMass;
+  $('massIn').addEventListener('keydown', e => { if (e.key === 'Enter') submitMass(); });
+  $('btnPycFill').onclick = pycFill; $('btnPycBody').onclick = pycBody; $('btnPycEmpty').onclick = pycEmpty;
+  $('btnPycPan').onclick = () => setLeft('pyc'); $('btnSolidPan').onclick = () => setLeft('solid');
+  $('lvlBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pycLevel(Number(b.dataset.d)); });
+  $('chkAuto').onchange = e => { state.auto = e.target.checked; };
+  $('chkHint').onchange = e => { state.hint = e.target.checked; $('balHint').hidden = !state.hint; drawLoupe(); };
+  $('btnVariant').onclick = () => {
+    let v = Math.round(Number($('variant').value)); if (!(v >= 1 && v <= 99)) v = 1;
+    $('variant').value = v; applyVariant(v, false); toast('Варіант ' + v + ': нові об’єми тіл і маса дробу. Журнал очищено.', 'ok');
+  };
+  $('unitSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.units = b.dataset.u; save(); renderLog(); } });
+  $('logBody').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) { const p = b.dataset.del.split(':'); state.data[p[0]][p[1]].pop(); save(); renderLog(); } });
+  $('btnClear').onclick = () => { $('clearAsk').hidden = false; $('btnClear').hidden = true; };
+  $('clearNo').onclick = () => { $('clearAsk').hidden = true; $('btnClear').hidden = false; };
+  $('clearYes').onclick = () => { state.data = emptyData(); save(); renderLog(); updatePanel(); $('clearAsk').hidden = true; $('btnClear').hidden = false; };
+  $('alphaSel').addEventListener('change', e => { state.alpha = Number(e.target.value); save(); renderCalc(); });
+  $('btnPan').onclick = () => { S3.panMode = !S3.panMode; $('btnPan').setAttribute('aria-pressed', S3.panMode); $('gl').style.cursor = S3.panMode ? 'move' : 'default'; };
+  $('btnHome').onclick = () => S3.fly(state.wp);
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setWorkplace(b.dataset.view)));
+  window.addEventListener('resize', drawLoupe);
+}
+
+/* ===== ЗАПУСК ===== */
+function boot() {
+  const had = load();
+  if (!had) state.data = emptyData();
+  state.tru = makeVariant(state.variant); rollNoise();
+  $('variant').value = state.variant;
+  renderSpecs(); initUI();
+  S3.init($('gl'), $('stage'), state);
+  S3.onPick = handlePick;
+  let lastTxt = 0;
+  S3.onFrame = () => {
+    if (state.wp !== 'overview') drawLoupe();
+    const now = performance.now();
+    if (now - lastTxt > 120) {
+      lastTxt = now;
+      const dv = S3.pointerDiv(); $('ptrTxt').textContent = 'Стрілка: ' + (dv >= 0 ? '+' : '−') + fx(Math.abs(dv), 1) + ' под.';
+      const { mL, mR } = updateLoads(), d = mL - mR, mg = Math.abs(d) * 1000;
+      $('balHint').textContent = state.left === 'none' ? 'Покладіть вантаж на ліву шальку (або на підвіс).' :
+        (mg <= BAL.tol * 1000 ? 'Терези врівноважені: можна записувати масу.' : 'Різниця ' + (d > 0 ? 'ліва > права' : 'права > ліва') + ' ≈ ' + fx(mg, 0) + ' мг; рівновага при ' + (d > 0 ? '+' : '−') + fx(Math.abs(d) * THETA_PER_G / THETA_DIV, 1) + ' под.');
+      $('balHint').className = 'note' + (state.left !== 'none' && mg <= BAL.tol * 1000 ? ' good' : '');
+    }
+  };
+  const h = location.hash.replace('#', '');
+  const map = { zhurnal: 'log', obrobka: 'calc', teoriya: 'theory' };
+  setTab(map[h] || 'exp'); setWorkplace('overview'); S3.setArrest(true); updateLoads(); updatePanel();
+}
+boot();
+
+</script>
+
+</body></html>

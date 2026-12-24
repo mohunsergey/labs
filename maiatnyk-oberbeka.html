@@ -94,6 +94,15 @@ header.top p { margin: 0; color: var(--ink-2); max-width: 70ch; }
 
 /* Panel */
 .panel { background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+[hidden] { display: none !important; }
+.modebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
+.modebar .lbl { font-weight: 600; }
+.modebar form { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.modebar input { font: 500 13px/1.1 var(--mono); padding: 7px 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 150px; max-width: 100%; }
+.modebar .err { color: var(--bad, #b3261e); font-weight: 600; }
+.modebar .badge { padding: 4px 9px; background: var(--accent); color: var(--accent-ink); font-weight: 700; letter-spacing: .02em; }
+.tabs button[aria-disabled="true"] { color: var(--ink-2); opacity: .6; cursor: not-allowed; }
+.tabs button .lock { font-size: 13px; margin-left: 2px; }
 .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); margin-bottom: 16px; }
 .tabs button { position: relative; min-width: 0; background: none; border: 0; padding: 17px 6px 16px; font: 600 15px/1.2 var(--body); color: var(--ink-2); }
 .tabs button:hover { color: var(--ink); }
@@ -303,6 +312,7 @@ details > div { padding: 4px 12px 14px; display: flex; flex-direction: column; g
           </div>
         </div>
 
+        
       </div></section>
 </div>
 </div>
@@ -1220,10 +1230,12 @@ const Plots = (function () {
   return { refresh };
 })();
 
-/* tabs */
+const Mode = { isTeacher: () => true, apply() {}, bind() {} };
+  /* tabs */
 (function () {
   const tabs = [...document.querySelectorAll('[data-tab]')];
-  const open = id => tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); $('pane-' + t.dataset.tab).classList.toggle('on', on); });
+  const open = id => { if (id === 'plot' && !Mode.isTeacher()) return; tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); $('pane-' + t.dataset.tab).classList.toggle('on', on); }); };
+  Mode.bind(open); Mode.apply();
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => open(t.dataset.tab));
     t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); open(n.dataset.tab); } });

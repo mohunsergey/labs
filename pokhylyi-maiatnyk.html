@@ -1,0 +1,1384 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 0;padding:7px 14px;background:#1A2225;color:#fff;border:1px solid #6b7b80;border-radius:6px;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,Arial,sans-serif;text-decoration:none">← На головну</a>
+
+<title>Похилий маятник</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: 3D stage on the left, instrument + measurement column on the right; stacked on phones. */
+:root {
+  --bg: #e4e9eb;
+  --surface: #f5f7f8;
+  --surface-2: #e9eef0;
+  --ink: #162025;
+  --muted: #55646b;
+  --line: #c4ced3;
+  --accent: #c6362b;
+  --accent-ink: #ffffff; --tab: #d4601f; --tab-on: #0b1418; --logo-bg: transparent;
+  --ok: #2b7a58;
+  --warn: #9a6200;
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10171a; --surface: #192226; --surface-2: #223035;
+    --ink: #e3eaec; --muted: #92a2a9; --line: #2d3b41;
+    --accent: #ee5a4a; --accent-ink: #1a0a08; --tab: #e8793f; --tab-on: #ffffff; --logo-bg: #eef2f3; --ok: #52c08f; --warn: #e0a640;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10171a; --surface: #192226; --surface-2: #223035;
+  --ink: #e3eaec; --muted: #92a2a9; --line: #2d3b41;
+  --accent: #ee5a4a; --accent-ink: #1a0a08; --tab: #e8793f; --tab-on: #ffffff; --logo-bg: #eef2f3; --ok: #52c08f; --warn: #e0a640;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding-block: 14px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+header.top .ttl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; min-width: 0; }
+.logo { display: block; margin-left: auto; height: 46px; width: auto; max-width: 100%; padding: 5px 9px; border-radius: 6px; background: var(--logo-bg); }
+header.top h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; letter-spacing: .02em; margin: 0; text-transform: uppercase; text-wrap: balance; }
+header.top p { margin: 0; color: var(--muted); }
+.app { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 980px) { .app { grid-template-columns: minmax(0, 1fr) 390px; } }
+
+.stage { position: relative; background: #d8d4cb; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+  height: clamp(360px, 62vh, 760px); touch-action: none; }
+@media (min-width: 980px) { .stage { height: clamp(520px, 82vh, 820px); position: sticky; top: 12px; } }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
+#gl.grabbing { cursor: grabbing; }
+#gl.pointing { cursor: pointer; }
+#gl.panning { cursor: move; }
+.views { position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 20px); }
+.views button { font: 500 12px var(--font-body); padding: 6px 10px; border-radius: 4px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); cursor: pointer; }
+.views button:hover { border-color: var(--accent); }
+.views button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip { position: absolute; right: 10px; top: 10px; max-width: min(60%, 320px); padding: 6px 10px; border-radius: 4px; font: 500 12px var(--font-body);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.chip[data-s="run"] i { background: var(--ok); }
+.chip[data-s="warn"] i { background: var(--accent); }
+.nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #222; }
+
+.side { display: grid; gap: 12px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; min-width: 0; }
+.card h2 { font: 600 15px var(--font-display); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 10px; }
+.row { display: grid; gap: 4px; margin-bottom: 12px; }
+.row:last-child { margin-bottom: 0; }
+.row label, .row .lbl { display: flex; justify-content: space-between; gap: 8px; font-weight: 500; }
+.row output, .val { font-family: var(--font-mono); font-weight: 500; }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 13px var(--font-body); padding: 8px 12px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { font: 500 12px var(--font-mono); padding: 6px 10px; border: 0; background: var(--surface-2); color: var(--ink); cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.m { background: var(--surface-2); border-radius: 4px; padding: 8px 10px; }
+.m small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.m b { font: 500 20px var(--font-mono); font-variant-numeric: tabular-nums; }
+.m span { color: var(--muted); font-size: 12px; margin-left: 4px; }
+
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 500 11px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+th:first-child, td:first-child { text-align: left; }
+.sum { margin-top: 10px; font-family: var(--font-mono); font-size: 13px; min-height: 1.4em; }
+.note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.toast { min-height: 1.3em; margin-top: 8px; font-size: 12px; color: var(--warn); }
+details summary { cursor: pointer; font-weight: 600; }
+details ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.formula { font-family: var(--font-mono); background: var(--surface-2); padding: 8px 10px; border-radius: 4px; margin: 8px 0 0; overflow-x: auto; white-space: nowrap; }
+
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.tab { position: relative; min-width: 0; font: 600 15px var(--font-body); color: var(--muted); background: transparent; border: 0; padding: 19px 6px 18px; cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--tab-on); font-weight: 700; }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 2px; background: var(--tab); }
+.tab:focus-visible { outline-offset: -4px; }
+@media (max-width: 520px) { .tab { font-size: 13px; padding-inline: 2px; } }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.head h2 { margin: 0; }
+.empty { color: var(--muted); margin: 0; padding: 16px 0 6px; max-width: 62ch; }
+.del { font: 500 16px/1 var(--font-body); width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--muted); cursor: pointer; }
+.del:hover { color: var(--accent); border-color: var(--accent); }
+.proc { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .proc { grid-template-columns: 360px minmax(0, 1fr); } }
+#chartAWrap, #chartBWrap { min-width: 0; }
+#chartA, #chartB { display: block; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.theory { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .theory { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.theory p { margin: 0 0 10px; max-width: none; }
+.theory p, .theory li { text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; }
+.theory .note { text-align: left; hyphens: manual; }
+.theory ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: none; }
+.theory .formula { margin: 0 0 10px; }
+
+.cap { margin: 0 0 8px; font-family: var(--font-mono); font-size: 13px; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+th .del { width: 20px; height: 20px; font-size: 13px; margin-left: 4px; vertical-align: middle; }
+.theory h3 { font: 600 13px var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+
+.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tag { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; display: grid; place-items: center;
+  font: 600 12px var(--font-mono); background: var(--ink); color: var(--bg); border: 2px solid var(--surface); pointer-events: auto; cursor: pointer; will-change: transform; }
+.tag.on { background: var(--accent); color: var(--accent-ink); z-index: 2; }
+.legend3d { position: absolute; left: 10px; top: 48px; width: min(260px, calc(100% - 20px)); max-height: calc(100% - 116px); overflow: auto;
+  background: color-mix(in srgb, var(--surface) 95%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+@media (max-width: 700px) { .legend3d { top: 84px; max-height: calc(100% - 150px); } }
+.legend3d h3 { margin: 0 0 6px; font: 600 14px var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.legend3d ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.legend3d li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 4px; border-radius: 4px; font-size: 12px; line-height: 1.3; cursor: default; }
+.legend3d li b { font: 600 11px var(--font-mono); display: grid; place-items: center; height: 20px; border-radius: 10px; background: var(--surface-2); }
+.legend3d li.on { background: var(--surface-2); }
+.legend3d li.on b { background: var(--accent); color: var(--accent-ink); }
+.legend3d p { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+
+.photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ph { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 12px var(--font-body); text-align: left; cursor: zoom-in; min-width: 0; }
+.ph img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 60%; border: 1px solid var(--line); border-radius: 4px; display: block; background: var(--surface-2); }
+.ph:hover img { border-color: var(--accent); }
+.lb { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 10px; background: rgba(8, 12, 14, .9);
+  padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.lb img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 4px; }
+.lb p { margin: 0; color: #e8eef0; font-size: 13px; text-align: center; max-width: 70ch; }
+.lb button { justify-self: end; font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 4px; border: 1px solid #4a5a60; background: #1d282c; color: #fff; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.sel { width: 100%; font: 500 13px var(--font-body); padding: 7px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--ink); }
+.photos.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; }
+.ph img { aspect-ratio: 3 / 4; object-position: 50% 50%; }
+.live { display: block; width: 100%; height: 150px; margin-top: 10px; }
+.sumrow { margin: 12px 0; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.proc2 { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 980px) { .proc2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .proc2 > :last-child { grid-column: 1 / -1; } }
+#chartS, #chartR { display: block; max-width: 100%; }
+.card .tablebox + .meters { margin-top: 12px; }
+.m b.sm { font-size: 17px; }
+</style>
+
+<script src="lib/three.min.js"></script>
+
+<div class="wrap">
+  <header class="top">
+    <div class="ttl">
+      <h1>Похилий маятник</h1>
+      <p>Лабораторна робота №14 · коефіцієнти тертя кочення і ковзання</p>
+    </div>
+    <img class="logo" src="images/pokhylyi-maiatnyk/logo.png" width="568" height="155" alt="Кафедра фізики та методики її навчання ТНПУ">
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Розділи роботи" id="tabs">
+    <button type="button" role="tab" class="tab" id="tab-exp" data-tab="exp" aria-controls="pane-exp" aria-selected="true" tabindex="0">Дослід</button>
+    <button type="button" role="tab" class="tab" id="tab-log" data-tab="log" aria-controls="pane-log" aria-selected="false" tabindex="-1">Журнал</button>
+    <button type="button" role="tab" class="tab" id="tab-calc" data-tab="calc" aria-controls="pane-calc" aria-selected="false" tabindex="-1">Обробка</button>
+    <button type="button" role="tab" class="tab" id="tab-theory" data-tab="theory" aria-controls="pane-theory" aria-selected="false" tabindex="-1">Теорія</button>
+  </div>
+
+  <div id="pane-exp" role="tabpanel" aria-labelledby="tab-exp">
+    <div class="app">
+      <section class="stage" id="stage" aria-label="3D-модель лабораторної установки">
+        <canvas id="gl" tabindex="0" aria-label="3D-сцена похилого маятника"></canvas>
+        <div class="views" id="views">
+          <button type="button" data-view="front">Спереду</button>
+          <button type="button" data-view="side">Збоку</button>
+          <button type="button" data-view="scale">Шкала маятника</button>
+          <button type="button" data-view="panel">Панель показників</button>
+          <button type="button" id="btnTags" aria-pressed="false">Підписи</button>
+        </div>
+        <div class="tags" id="tags" hidden></div>
+        <div class="chip" id="chip" data-s="idle"><i></i><span id="chipText">Установка вимкнена</span></div>
+        <div class="legend3d" id="legend3d" hidden>
+          <h3>Підписи</h3>
+          <ol id="legendList"></ol>
+        </div>
+        <div class="nogl" id="nogl" hidden>Браузер не зміг запустити WebGL. Спробуйте інший браузер або увімкніть апаратне прискорення.</div>
+      </section>
+
+      <aside class="side">
+        <section class="card" aria-labelledby="h-ctl">
+          <h2 id="h-ctl">Керування</h2>
+          <div class="row">
+            <div class="lbl">Маятник
+              <span class="seg" id="typeSeg" role="group" aria-label="Тип маятника">
+                <button type="button" data-t="slide" aria-pressed="true">Ковзання</button>
+                <button type="button" data-t="roll" aria-pressed="false">Кочення</button>
+              </span>
+            </div>
+          </div>
+          <div class="row">
+            <label for="plate">Змінна пластина</label>
+            <select id="plate" class="sel"></select>
+          </div>
+          <div class="row">
+            <label for="body" id="bodyLbl">Зразок (усічена куля)</label>
+            <select id="body" class="sel"></select>
+          </div>
+          <div class="row">
+            <label for="gamma">Кут нахилу панелі γ <output id="gVal">2°</output></label>
+            <input type="range" id="gamma" min="1" max="10" step="1" value="2">
+          </div>
+          <div class="row">
+            <label for="a0">Початкове відхилення α₀ <output id="a0Val">10°</output></label>
+            <input type="range" id="a0" min="1" max="12" step="0.5" value="10">
+            <p class="note" id="limNote">Маятник можна відвести й рукою: потягніть його в 3D-вікні та відпустіть.</p>
+          </div>
+          <div class="row">
+            <div class="btns">
+              <button type="button" class="btn" id="btnPower" aria-pressed="false">Увімкнути живлення</button>
+              <button type="button" class="btn primary" id="btnRelease">Відпустити маятник</button>
+              <button type="button" class="btn" id="btnReset">Скидання</button>
+              <button type="button" class="btn" id="btnPause" aria-pressed="false">Пауза</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="lbl">Швидкість моделювання
+              <span class="seg" id="scaleSeg" role="group" aria-label="Швидкість моделювання">
+                <button type="button" data-k="0.25" aria-pressed="false">×¼</button>
+                <button type="button" data-k="0.5" aria-pressed="false">×½</button>
+                <button type="button" data-k="1" aria-pressed="true">×1</button>
+                <button type="button" data-k="2" aria-pressed="false">×2</button>
+                <button type="button" data-k="5" aria-pressed="false">×5</button>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-rd">
+          <h2 id="h-rd">Показники</h2>
+          <div class="meters">
+            <div class="m"><small>Лічильник n</small><b id="rN">0</b><span>коливань</span></div>
+            <div class="m"><small>Час t</small><b id="rT">0,00</b><span>с</span></div>
+            <div class="m"><small>Відхилення α</small><b id="rA">0,0</b><span>°</span></div>
+            <div class="m"><small>Останній максимум</small><b id="rPk">—</b><span>°</span></div>
+            <div class="m"><small>Кут γ</small><b id="rG">2</b><span>°</span></div>
+            <div class="m"><small>Кут β = 90° − γ</small><b id="rB">88</b><span>°</span></div>
+          </div>
+          <canvas id="liveChart" class="live" aria-label="Спад амплітуди маятника"></canvas>
+          <p class="note">Графік показує амплітуду в кожному крайньому положенні залежно від числа коливань. Кнопки на корпусі: СКИДАННЯ повертає маятник у положення α₀ й обнуляє лічильник, СТОП зупиняє лічильник і секундомір та фіксує відлік αₙ за шкалою (ціна поділки 1°, відлік до 0,5°).</p>
+        </section>
+
+        <section class="card" aria-labelledby="h-rec">
+          <h2 id="h-rec">Запис вимірювання</h2>
+          <div class="btns">
+            <button type="button" class="btn primary" id="btnRec">Записати в таблицю 1а</button>
+          </div>
+          <div class="toast" id="toast" role="status"></div>
+          <p class="note">Таблиця 1а: маятник ковзання, таблиця 2а: маятник кочення. У кожній потрібно не менше 5 вимірювань за одного γ. Записано: 1а — <span id="recCountS">0</span>, 2а — <span id="recCountR">0</span>.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="pane-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div class="stack">
+      <section class="card">
+        <div class="head">
+          <h2>Таблиця 1а. Ковзання</h2>
+          <button type="button" class="btn" id="btnClearS">Очистити таблицю</button>
+        </div>
+        <p class="cap" id="capS">—</p>
+        <div class="tablebox"><table id="tblS"></table></div>
+      </section>
+      <section class="card">
+        <div class="head">
+          <h2>Таблиця 2а. Кочення</h2>
+          <button type="button" class="btn" id="btnClearR">Очистити таблицю</button>
+        </div>
+        <p class="cap" id="capR">—</p>
+        <div class="tablebox"><table id="tblR"></table></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="pane-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
+    <div class="proc2">
+      <section class="card">
+        <h2>Таблиця 1б. Коефіцієнт тертя ковзання μ</h2>
+        <p class="cap" id="capS2">—</p>
+        <div class="tablebox"><table id="tblS2"></table></div>
+        <div class="meters sumrow" id="sumS"></div>
+        <div id="chartSWrap"><canvas id="chartS" hidden></canvas><p class="empty" id="chartSEmpty">Немає даних. Запишіть вимірювання в таблицю 1а.</p></div>
+        <p class="note">Графік: кожен відрізок з’єднує α₀ (n = 0) і αₙ після n коливань. Нахил відрізків пропорційний коефіцієнту тертя.</p>
+      </section>
+      <section class="card">
+        <h2>Таблиця 2б. Коефіцієнт тертя кочення k</h2>
+        <p class="cap" id="capR2">—</p>
+        <div class="tablebox"><table id="tblR2"></table></div>
+        <div class="meters sumrow" id="sumR"></div>
+        <div id="chartRWrap"><canvas id="chartR" hidden></canvas><p class="empty" id="chartREmpty">Немає даних. Запишіть вимірювання в таблицю 2а.</p></div>
+        <p class="note">Коефіцієнт k має розмірність довжини й подається в міліметрах.</p>
+      </section>
+      <section class="card">
+        <h2>Як рахується похибка</h2>
+        <p class="note" style="margin-top:0">Для N вимірювань: Δxᵢ = xᵢ − x̄, S = √(ΣΔxᵢ² / (N·(N − 1))) — середнє квадратичне відхилення середнього. Довірча похибка Δx = t·S, де t — коефіцієнт Стьюдента для надійності 0,95 і N − 1 ступенів вільності. Відносна похибка E = Δx / x̄ · 100 %.</p>
+      </section>
+    </div>
+  </div>
+
+  <div id="pane-theory" role="tabpanel" aria-labelledby="tab-theory" hidden>
+    <div class="theory" lang="uk">
+      <section class="card">
+        <h2>Прилади і матеріали</h2>
+        <p>Лабораторна установка з похилим маятником.</p>
+        <p>На основі (2) з чотирма ніжками регульованої висоти закріплений блок (1) із секундоміром і лічильником коливань. В основі закріплена стійка (3) з корпусом (4), який з’єднаний з кронштейном (5). На кронштейні розміщені дві кутові шкали: одна показує кут нахилу маятника γ, інша (на панелі) кут відхилення тіла, що котиться або ковзає. Нахил змінюють воротком (11).</p>
+        <p>На кронштейні закріплена стійка (8), на якій підвішено тіло (9). Фотоелектричний датчик (12) сигналізує про проходження тілом положення рівноваги. До панелі кріпляться змінні пластини (6).</p>
+        <p>Маятник ковзання — металевий стержень із призматичною опорою (10) та обоймою, в яку вставляють змінні зразки у вигляді усіченої кулі. Маятник кочення — металева кулька, підвішена на капроновій нитці. Кульки змінні.</p>
+        <p>У моделі доступні пластини зі сталі, міді, алюмінію та оргскла, зразки зі сталі та латуні, три кульки з різних матеріалів і радіусів.</p>
+      </section>
+      <section class="card">
+        <h2>Теоретичні відомості</h2>
+        <p>Сила тертя ковзання напрямлена проти швидкості відносного руху й підпорядковується закону Амонтона–Кулона:</p>
+        <div class="formula">F<sub>тр.ковз</sub> = μ·N<sub>n</sub>   (1)</div>
+        <p>Сила тертя кочення виникає через деформацію кульки й опори. Для неї справджується закон Кулона:</p>
+        <div class="formula">F<sub>тр.коч</sub> = k·N<sub>n</sub> / R   (2)</div>
+        <p>Тут R — радіус тіла, що котиться, а k — коефіцієнт тертя кочення, який має розмірність довжини.</p>
+        <p>За n коливань повна енергія маятника зменшується на ΔE = mgΔh, де</p>
+        <div class="formula">Δh = Δl·sin β   (3)</div>
+        <p>Цей спад дорівнює роботі сил тертя на шляху S = 4Lnα<sub>ср</sub>, α<sub>ср</sub> = (α₀ + αₙ)/2. Роботою сил опору середовища й тертя в підвісі нехтують:</p>
+        <div class="formula">mgΔl·sin β = F<sub>тр.коч</sub>·S   (5)</div>
+        <p>Нормальна складова реакції опори, якщо β — кут нахилу площини до горизонту:</p>
+        <div class="formula">N<sub>n</sub> = mg·cos β   (8)</div>
+        <p>З (5) для кочення дістаємо k = R·Δl·tg β / S. Підставивши Δl = L(cos αₙ − cos α₀) і S, маємо робочу формулу:</p>
+        <div class="formula">k = R·tg β·(cos αₙ − cos α₀) / (2n(αₙ + α₀)) ≈ R·tg β·(α₀ − αₙ) / (4n)   (11)</div>
+        <p>Для ковзання радіус кулі не входить у розрахунок:</p>
+        <div class="formula">μ = tg β·(cos αₙ − cos α₀) / (2n(αₙ + α₀)) ≈ tg β·(α₀ − αₙ) / (4n)   (13)</div>
+        <p>Кути α₀ і αₙ у формулах беруть у радіанах. Кут β = 90° − γ, де γ — кут нахилу панелі, який задають на приладі.</p>
+        <p class="note">Кулька котиться без проковзування лише за малих α₀. Що більший кут γ, то більшим може бути α₀. Якщо кулька проковзує, виміряне значення k буде завищеним.</p>
+      </section>
+      <section class="card">
+        <h2>Порядок виконання роботи</h2>
+        <h3>1. Визначення коефіцієнта тертя ковзання</h3>
+        <ol>
+          <li>На вкладці «Дослід» оберіть тип «Ковзання», змінну пластину та зразок (усічену кулю).</li>
+          <li>Встановіть кут нахилу панелі γ = 2° (повзунок або вороток 11 на приладі).</li>
+          <li>Увімкніть живлення (кнопка МЕРЕЖА). Відведіть маятник на кут α₀ = 10° і відпустіть без поштовху: потягніть маятник у 3D-вікні або задайте α₀ повзунком і натисніть «Відпустити маятник».</li>
+          <li>Лічильник рахує повні коливання. Коли він покаже потрібне n, натисніть СТОП. За шкалою відліку визначте кут αₙ.</li>
+          <li>Запишіть вимірювання в таблицю 1а. Повторіть не менше 5 разів, змінюючи n або α₀.</li>
+          <li>На вкладці «Обробка» розгляньте таблицю 1б: коефіцієнт μ за формулою (13) і похибки вимірювань.</li>
+        </ol>
+        <h3>2. Визначення коефіцієнта тертя кочення</h3>
+        <ol>
+          <li>Оберіть тип «Кочення», пластину та кульку. Радіус кульки вказано в її назві.</li>
+          <li>Встановіть γ = 5° і α₀ = 5°. Кут вибирають так, щоб кулька котилася без проковзування.</li>
+          <li>Відпустіть маятник без поштовху. Після n повних коливань натисніть СТОП і запишіть αₙ та n.</li>
+          <li>Повторіть вимірювання кілька разів для γ = 5° і занесіть їх у таблицю 2а.</li>
+          <li>Розрахуйте k за формулою (11) з радіусом вибраної кульки. Результати подано в таблиці 2б.</li>
+          <li>Порівняйте коефіцієнти тертя кочення і ковзання для однієї пластини. Дослідіть, як вони залежать від матеріалу пластини.</li>
+        </ol>
+      </section>
+      <section class="card" aria-labelledby="h-ph">
+        <h2 id="h-ph">Фотографії оригінальної установки</h2>
+        <div class="photos two">
+          <button type="button" class="ph" data-src="images/pokhylyi-maiatnyk/front.jpg" data-cap="Вигляд спереду: блок із секундоміром і лічильником, стійка підвісу та панель"><img src="images/pokhylyi-maiatnyk/front.jpg" alt="Лабораторна установка «Похилий маятник», вигляд спереду" loading="lazy" decoding="async"><span>Спереду</span></button>
+          <button type="button" class="ph" data-src="images/pokhylyi-maiatnyk/side.jpg" data-cap="Вигляд збоку: нахилена стійка, панель і кутова шкала нахилу"><img src="images/pokhylyi-maiatnyk/side.jpg" alt="Лабораторна установка «Похилий маятник», вигляд збоку" loading="lazy" decoding="async"><span>Збоку</span></button>
+        </div>
+        <p class="note">Натисніть на фотографію, щоб відкрити її у збільшеному вигляді.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Фотографія установки" hidden>
+  <button type="button" id="lbClose">Закрити</button>
+  <img id="lbImg" alt="">
+  <p id="lbCap"></p>
+</div>
+
+<script>
+'use strict';
+/* ================= Part B: renderer, lights, backdrop ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry(11);
+
+const stage = $('stage'), canvas = $('gl');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); }
+catch (err) { $('nogl').hidden = false; throw err; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd9d5cc);
+const camera = new THREE.PerspectiveCamera(30, 1, 4, 900);
+
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = maxAniso;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+
+/* soft studio environment so the metal parts have something to reflect */
+(function () {
+  const es = new THREE.Scene();
+  const g = new THREE.SphereGeometry(200, 32, 16);
+  const pos = g.attributes.position, cols = [];
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 200;
+    const c = new THREE.Color().setHSL(0.09, 0.08, 0.30 + 0.30 * (y * 0.5 + 0.5));
+    cols.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const soft = (w, h, p, k) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k * 0.96), side: THREE.DoubleSide }));
+    m.position.set(p[0], p[1], p[2]); m.lookAt(0, 0, 0); es.add(m);
+  };
+  soft(120, 70, [-90, 80, 70], 5); soft(70, 100, [110, 40, 40], 3); soft(160, 40, [0, 150, -20], 3.4); soft(60, 60, [0, 40, -150], 2);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(es, 0.03).texture;
+  pm.dispose();
+})();
+
+/* lights */
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8f7658, 0.55));
+const key = new THREE.DirectionalLight(0xfff6e8, 0.95);
+key.position.set(-70, 130, 95);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -70; key.shadow.camera.right = 70; key.shadow.camera.top = 80; key.shadow.camera.bottom = -50;
+key.shadow.camera.near = 20; key.shadow.camera.far = 420;
+key.shadow.bias = -0.0005; key.shadow.normalBias = 0.25;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.25);
+fill.position.set(90, 50, 60);
+scene.add(fill);
+
+/* backdrop: wooden table, plastered wall, wall socket */
+const woodTex = canvasTex(1024, 512, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#c18649'); g.addColorStop(0.5, '#b47a3e'); g.addColorStop(1, '#c08748');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 280; i++) {
+    const y = rand() * h, a = rand() * 0.18 + 0.04, amp = rand() * 3, n = 1 + Math.floor(rand() * 2), ph = rand() * 6;
+    x.strokeStyle = rand() < 0.5 ? 'rgba(88,44,14,' + a + ')' : 'rgba(238,190,125,' + a + ')';
+    x.lineWidth = rand() * 2.2 + 0.3;
+    x.beginPath();
+    for (let k = 0; k <= 16; k++) {
+      const yy = y + amp * Math.sin(k / 16 * Math.PI * 2 * n + ph);
+      if (k === 0) x.moveTo(0, yy); else x.lineTo(k * w / 16, yy);
+    }
+    x.stroke();
+  }
+}, [3, 1.8]);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(520, 220), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.5, metalness: 0 }));
+table.rotation.x = -Math.PI / 2; table.position.set(0, 0, 70); table.receiveShadow = true;
+scene.add(table);
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(520, 230), new THREE.MeshStandardMaterial({ color: 0xe2ded5, roughness: 1, metalness: 0 }));
+wall.position.set(0, 115, -40); wall.receiveShadow = true;
+scene.add(wall);
+
+/* hammer-tone paint bump */
+const hammerTex = canvasTex(256, 256, (x, w, h) => {
+  x.fillStyle = '#808080'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) {
+    const v = 90 + Math.floor(rand() * 90);
+    x.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)';
+    x.beginPath(); x.arc(rand() * w, rand() * h, rand() * 2.2 + 0.4, 0, 6.28); x.fill();
+  }
+}, [4, 4]);
+
+/* 220 V socket */
+(function () {
+  const g = new THREE.Group(); g.position.set(-30, 22, -39.6); scene.add(g);
+  const ivory = new THREE.MeshStandardMaterial({ color: 0xece6d3, roughness: 0.45 });
+  const rb = new THREE.Mesh(new THREE.BoxGeometry(8.2, 14.5, 0.9), ivory); rb.castShadow = true; rb.receiveShadow = true; g.add(rb);
+  const inner = new THREE.MeshStandardMaterial({ color: 0xf3efe0, roughness: 0.4 });
+  [-3.1, 3.1].forEach(yy => {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.5, 32), inner); ring.rotation.x = Math.PI / 2; ring.position.set(0, yy, 0.6); g.add(ring);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.2, 32), new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.8 })); hole.rotation.x = Math.PI / 2; hole.position.set(0, yy, 0.86); g.add(hole);
+  });
+  const lab = canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#999'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4);
+    x.fillStyle = '#111'; x.font = '600 70px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('220 В', w / 2, h / 2 + 4);
+  });
+  const lp = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), new THREE.MeshBasicMaterial({ map: lab }));
+  lp.position.set(0, 5.4, 0.47); g.add(lp);
+  const plug = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 2.4), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.6 }));
+  plug.position.set(0, -3.1, 1.9); plug.castShadow = true; g.add(plug);
+})();
+
+/* ================= Part C: the instrument ================= */
+const PT = 2.4;                      // top of the base plate
+const CZ = -7;                       // column position (z)
+const AXY = 14.5;                    // tilt axis height above the plate (in column frame)
+const LP = 50, LM = LP / 100;        // pendulum length: cm and m
+const YPL = 8.5;                     // level of the sample plate centre (tilt frame)
+const YO = YPL + LP;                 // suspension point (tilt frame)
+const ZS = 0.9;                      // z of the plate front face (tilt frame)
+const YS = 12.05;                    // level of the pointer on the angle scale
+const ZP_SL = 2.3, ZP_RO = 1.3;      // z of the suspension: rod pendulum, thread pendulum
+const DEG = Math.PI / 180, G = 9.81;
+const hot = [];
+
+key.shadow.camera.top = 125; key.shadow.camera.bottom = -45; key.shadow.camera.far = 520;
+key.shadow.camera.updateProjectionMatrix();
+key.target.position.set(0, 35, 0); scene.add(key.target);
+
+const MAT = {
+  paint:   new THREE.MeshStandardMaterial({ color: 0x69737b, roughness: 0.62, metalness: 0.15, bumpMap: hammerTex, bumpScale: 0.5 }),
+  paintLt: new THREE.MeshStandardMaterial({ color: 0x8b9398, roughness: 0.6, metalness: 0.2, bumpMap: hammerTex, bumpScale: 0.3 }),
+  paintDk: new THREE.MeshStandardMaterial({ color: 0x3f474d, roughness: 0.6, metalness: 0.15, bumpMap: hammerTex, bumpScale: 0.4 }),
+  black:   new THREE.MeshStandardMaterial({ color: 0x151617, roughness: 0.5, metalness: 0.1 }),
+  rubber:  new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.92 }),
+  alu:     new THREE.MeshStandardMaterial({ color: 0xc6cacd, roughness: 0.32, metalness: 0.85 }),
+  chrome:  new THREE.MeshStandardMaterial({ color: 0xe2e5e7, roughness: 0.16, metalness: 1 }),
+  steel:   new THREE.MeshStandardMaterial({ color: 0xa8aca8, roughness: 0.3, metalness: 0.95 }),
+  brass:   new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.34, metalness: 0.92 }),
+  white:   new THREE.MeshStandardMaterial({ color: 0xeeede6, roughness: 0.6 }),
+  thread:  new THREE.MeshStandardMaterial({ color: 0xf3f3ee, roughness: 0.7 })
+};
+function mk(geo, mat, parent, x, y, z, o) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0);
+  o = o || {};
+  if (o.rot) m.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
+  m.castShadow = o.cast !== false; m.receiveShadow = o.recv !== false;
+  parent.add(m); return m;
+}
+const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const cy = (rt, rb, h, s) => new THREE.CylinderGeometry(rt, rb, h, s || 32);
+const cyX = (r, len, s) => { const g = new THREE.CylinderGeometry(r, r, len, s || 32); g.rotateZ(-Math.PI / 2); return g; };
+const cyZ = (r, len, s) => { const g = new THREE.CylinderGeometry(r, r, len, s || 32); g.rotateX(Math.PI / 2); return g; };
+function hitbox(parent, w, h, d, x, y, z, act) {
+  const m = new THREE.Mesh(bx(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+  m.position.set(x, y, z); m.userData.act = act; parent.add(m); hot.push(m); return m;
+}
+
+/* ---- base plate, feet, instrument box ---- */
+[[-16, -13], [16, -13], [-16, 21], [16, 21]].forEach(p => mk(cy(1.4, 1.6, 0.9, 20), MAT.rubber, scene, p[0], 0.45, p[1]));
+const basePlate = mk(bx(38, 1.5, 40), MAT.paint, scene, 0, 1.65, 4);
+
+const box = new THREE.Group(); scene.add(box);
+const BW = 30, BD = 22, BH = 12, BZ = 12.5;
+const PANEL_Y = PT + BH / 2;
+mk(bx(BW - 2.2, BH, BD), MAT.paint, box, 0, PANEL_Y, BZ);
+mk(bx(1.2, BH + 0.5, BD + 0.6), MAT.black, box, -BW / 2 + 0.6, PANEL_Y + 0.1, BZ);
+mk(bx(1.2, BH + 0.5, BD + 0.6), MAT.black, box, BW / 2 - 0.6, PANEL_Y + 0.1, BZ);
+mk(bx(BW - 2.2, 0.55, BD), MAT.paintLt, box, 0, PT + BH + 0.2, BZ);
+mk(bx(BW - 0.4, 0.9, BD + 0.6), MAT.paintDk, box, 0, PT + 0.45, BZ);
+
+const PANEL_W = BW - 2.2, PANEL_H = BH - 0.9;
+const panelMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
+const panelMesh = new THREE.Mesh(new THREE.PlaneGeometry(PANEL_W, PANEL_H), panelMat);
+panelMesh.position.set(0, PT + 0.9 + PANEL_H / 2, BZ + BD / 2 + 0.01); panelMesh.receiveShadow = true;
+box.add(panelMesh);
+const panelXY = (p, q) => [(p - 0.5) * PANEL_W, PT + 0.9 + PANEL_H / 2 + (0.5 - q) * PANEL_H];
+const PZ = BZ + BD / 2 + 0.01;
+
+const btnMeshes = {};
+function addButton(name, p, q, w, mat) {
+  const xy = panelXY(p, q);
+  const m = mk(bx(w, 2.0, 1.3), mat, box, xy[0], xy[1], PZ + 0.65);
+  m.userData.act = name; m.userData.z0 = m.position.z; hot.push(m); btnMeshes[name] = m;
+  hitbox(box, w + 1.2, 3.2, 2.2, xy[0], xy[1], PZ + 0.9, name).userData.proxy = m;
+  return m;
+}
+const redMat = new THREE.MeshStandardMaterial({ color: 0xcf2a1f, roughness: 0.4, emissive: 0x000000 });
+addButton('power', 0.12, 0.84, 2.8, redMat);
+addButton('reset', 0.50, 0.84, 3.0, MAT.black);
+addButton('stop', 0.64, 0.84, 3.0, MAT.black);
+
+/* power cable */
+{
+  const pts = [[-30, 18.9, -36.6], [-30, 15, -37], [-30, 5, -35], [-28.5, 0.4, -29], [-25, 0.4, -18], [-23.5, 0.4, -8], [-22, 0.5, 0], [-19.5, 2.8, 5], [-16.8, PT + 6.2, 9.5], [-15.4, PT + 6.3, 10.5]]
+    .map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.34, 8), MAT.rubber);
+  tube.castShadow = true; scene.add(tube);
+}
+
+/* ---- column (3), housing (4), tilt scale, knob (11) ---- */
+const colG = new THREE.Group(); colG.position.set(0, PT, CZ); scene.add(colG);
+mk(cy(3.4, 3.8, 1.2, 40), MAT.paint, colG, 0, 0.6, 0);
+mk(cy(1.8, 1.8, 10, 32), MAT.chrome, colG, 0, 5.9, 0);
+mk(bx(6.6, 7.6, 5.6), MAT.paint, colG, 0, AXY, -1.4);
+mk(bx(6.9, 0.5, 5.9), MAT.paintLt, colG, 0, AXY + 3.9, -1.4);
+
+const dialG = new THREE.Group(); dialG.position.set(3.55, AXY, 0); dialG.rotation.y = Math.PI / 2; colG.add(dialG);
+{
+  const dtex = canvasTex(512, 512, (x, w, h) => {
+    const c = w / 2, R = c;
+    const g = x.createRadialGradient(c, c, 10, c, c, R); g.addColorStop(0, '#dfe2e3'); g.addColorStop(1, '#c2c7c9');
+    x.fillStyle = g; x.beginPath(); x.arc(c, c, R, 0, 6.2832); x.fill();
+    x.strokeStyle = '#161a1c'; x.fillStyle = '#161a1c';
+    x.lineWidth = 3; x.beginPath(); x.arc(c, c, R * 0.84, (-90 - 8) * DEG, (-90 + 24) * DEG); x.stroke();
+    for (let d = -6; d <= 22; d++) {
+      const th = d * DEG, major = d % 5 === 0;
+      x.lineWidth = major ? 3 : 1.6;
+      x.beginPath(); x.moveTo(c + Math.sin(th) * R * 0.84, c - Math.cos(th) * R * 0.84); x.lineTo(c + Math.sin(th) * R * (major ? 0.95 : 0.91), c - Math.cos(th) * R * (major ? 0.95 : 0.91)); x.stroke();
+      if (major && d >= 0) { x.font = '600 30px "IBM Plex Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(d), c + Math.sin(th) * R * 0.72, c - Math.cos(th) * R * 0.72); }
+    }
+    x.font = '600 26px "IBM Plex Sans", sans-serif'; x.textAlign = 'center'; x.fillText('γ, °', c, c + R * 0.34);
+  });
+  mk(cyZ(4.3, 0.5, 64), MAT.alu, dialG, 0, 0, 0);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(4.25, 64), new THREE.MeshStandardMaterial({ map: dtex, roughness: 0.45, metalness: 0.4 }));
+  face.position.z = 0.26; dialG.add(face);
+}
+
+const knobG = new THREE.Group(); knobG.position.set(-3.3, AXY + 0.8, -1.4); colG.add(knobG);
+{
+  mk(cyX(0.45, 1.6, 16), MAT.steel, knobG, -0.5, 0, 0);
+  const kb = mk(cyX(1.7, 1.5, 32), MAT.black, knobG, -1.6, 0, 0);
+  mk(cyX(1.0, 0.2, 24), MAT.alu, knobG, -2.4, 0, 0);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; mk(bx(1.3, 0.35, 0.35), MAT.paintDk, knobG, -1.6, Math.sin(a) * 1.7, Math.cos(a) * 1.7, { rot: [-a, 0, 0] }); }
+  kb.userData.act = 'knob'; hot.push(kb);
+  hitbox(knobG, 2.2, 4.4, 4.4, -1.6, 0, 0, 'knob');
+}
+
+/* ---- tilting frame: bracket (5), post (8), panel (6), sensor (12) ---- */
+const tiltG = new THREE.Group(); tiltG.position.set(0, AXY, 0); colG.add(tiltG);
+mk(bx(5.6, 5.2, 3.0), MAT.paintLt, tiltG, 0, 2.6, 0);
+mk(cyX(0.7, 8.0, 20), MAT.steel, tiltG, 0, 0, 0);
+mk(cy(0.5, 0.5, 56, 20), MAT.alu, tiltG, 0, 33, -0.6);
+
+const needle = mk(bx(0.14, 3.6, 0.3), new THREE.MeshStandardMaterial({ color: 0xc03a2d, roughness: 0.5 }), tiltG, 3.9, 1.8, 0);
+
+/* panel carrier with angle scale */
+const DYS = YO - YS;                              // distance from the suspension to the pointer
+mk(bx(24, 10.8, 0.4), MAT.white, tiltG, 0, 10.6, 0.3);
+{
+  const sc = canvasTex(1200, 540, (x, w, h) => {
+    x.fillStyle = '#f3f2ec'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#8c8c86'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
+    const U = xx => w / 2 + xx * 50, V = yy => (16 - yy) * 50;
+    x.fillStyle = '#151718'; x.strokeStyle = '#151718'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let d = -14; d <= 14; d++) {
+      const xx = DYS * Math.tan(d * DEG), major = d % 5 === 0, mid = d === 0;
+      x.lineWidth = mid ? 4 : major ? 3 : 2;
+      x.beginPath(); x.moveTo(U(xx), V(11.6)); x.lineTo(U(xx), V(mid ? 13.4 : major ? 13.0 : 12.4)); x.stroke();
+      if (major) { x.font = '600 34px "IBM Plex Sans", sans-serif'; x.fillText(String(Math.abs(d)), U(xx), V(13.9)); }
+    }
+    x.strokeStyle = '#151718'; x.lineWidth = 2; x.beginPath(); x.moveTo(U(DYS * Math.tan(-14 * DEG)), V(11.6)); x.lineTo(U(DYS * Math.tan(14 * DEG)), V(11.6)); x.stroke();
+    x.font = '500 26px "IBM Plex Sans", sans-serif'; x.fillText('ВІДХИЛЕННЯ α, °', w / 2, V(15.1));
+  });
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(24, 10.8), new THREE.MeshStandardMaterial({ map: sc, roughness: 0.6 }));
+  sp.position.set(0, 10.6, 0.505); sp.receiveShadow = true; tiltG.add(sp);
+}
+const plateMats = {
+  steel:  new THREE.MeshStandardMaterial({ color: 0xc3c8cc, roughness: 0.4, metalness: 0.5 }),
+  copper: new THREE.MeshStandardMaterial({ color: 0xc98050, roughness: 0.4, metalness: 0.45 }),
+  alu:    new THREE.MeshStandardMaterial({ color: 0xdadde0, roughness: 0.45, metalness: 0.4 }),
+  pmma:   new THREE.MeshStandardMaterial({ color: 0xdce9ef, roughness: 0.12, metalness: 0.0 })
+};
+const plateMesh = mk(bx(22, 4.4, 0.4), plateMats.steel, tiltG, 0, YPL, 0.7);
+[-1, 1].forEach(s => mk(bx(0.9, 4.9, 0.7), MAT.black, tiltG, s * 11.4, YPL, 0.7));
+
+const sensor = mk(bx(4, 1.6, 2.4), MAT.black, tiltG, 0, 5.5, 1.5);
+const ledMat = new THREE.MeshStandardMaterial({ color: 0x1d5d2a, emissive: 0x000000, roughness: 0.4 });
+mk(new THREE.SphereGeometry(0.28, 14, 10), ledMat, tiltG, 0, 5.5, 2.75);
+
+/* top clamp and support arm */
+mk(bx(2.0, 3.6, 2.0), MAT.black, tiltG, 0, 59.0, -0.6);
+mk(bx(1.9, 0.8, 2.0), MAT.paintDk, tiltG, 0, YO - 0.4, 0.4);
+
+/* ---- pendulum ---- */
+const pend = new THREE.Group(); pend.position.set(0, YO, 0); tiltG.add(pend);
+const slideG = new THREE.Group(); slideG.position.z = ZP_SL; pend.add(slideG);
+const rollG = new THREE.Group(); rollG.position.z = ZP_RO; pend.add(rollG);
+const pointerMat = new THREE.MeshStandardMaterial({ color: 0x101213, roughness: 0.5 });
+
+/* rod pendulum: prismatic support (10), rod, holder with a truncated sphere */
+{
+  const sh = new THREE.Shape(); sh.moveTo(-1.1, 1.2); sh.lineTo(1.1, 1.2); sh.lineTo(0, 0); sh.closePath();
+  const pg = new THREE.ExtrudeGeometry(sh, { depth: 2.9, bevelEnabled: false }); pg.translate(0, 0, -2.0);
+  mk(pg, MAT.steel, slideG, 0, 0, 0);
+  mk(cy(0.35, 0.35, LP, 16), MAT.alu, slideG, 0, -LP / 2 + 1.2, 0);
+  mk(cy(0.8, 0.8, 2.2, 20), MAT.steel, slideG, 0, -LP + 4.2, 0);
+  mk(cyZ(1.55, 1.0, 32), MAT.paintDk, slideG, 0, -LP, -0.2);
+  mk(bx(1.0, 1.6, 0.6), MAT.steel, slideG, 0, -LP + 1.4, 0);
+  const cg = new THREE.SphereGeometry(1.4, 40, 20, 0, Math.PI * 2, 0, 1.05); cg.rotateX(-Math.PI / 2);
+  var sampleMesh = mk(cg, MAT.steel, slideG, 0, -LP, 0);
+  mk(bx(0.14, 1.5, 1.7), pointerMat, slideG, 0, -DYS, -0.9);
+  hitbox(slideG, 4.2, 4.2, 4.2, 0, -LP, 0, 'pend');
+}
+/* thread pendulum: eyelet, nylon thread, ball (R changes with the ball) */
+const thread = mk(cy(0.06, 0.06, 1, 6), MAT.thread, rollG, 0, 0, 0, { cast: false });
+const ballMesh = mk(new THREE.SphereGeometry(1, 48, 32), MAT.steel, rollG, 0, -LP, 0);
+mk(new THREE.TorusGeometry(0.34, 0.08, 8, 20), MAT.chrome, rollG, 0, 0.3, 0);
+mk(bx(0.14, 1.5, 1.3), pointerMat, rollG, 0, -DYS, -0.1);
+const rollHit = hitbox(rollG, 3.6, 3.6, 3.6, 0, -LP, 0.6, 'pend');
+function setBallGeom(R) {                                  // R in cm
+  const dz = ZS + R - ZP_RO, len = Math.hypot(LP, dz);
+  thread.scale.set(1, len, 1); thread.position.set(0, -LP / 2, dz / 2); thread.rotation.x = Math.atan2(-dz, LP);
+  ballMesh.scale.setScalar(R); ballMesh.position.set(0, -LP, dz);
+  rollHit.position.set(0, -LP, dz);
+}
+setBallGeom(1.0);
+
+/* ================= Part D: front panel (two 7-segment windows) ================= */
+const PW = 1260, PH = 504;
+const baseCanvas = document.createElement('canvas'); baseCanvas.width = PW; baseCanvas.height = PH;
+const panelCanvas = document.createElement('canvas'); panelCanvas.width = PW; panelCanvas.height = PH;
+const pctx = panelCanvas.getContext('2d');
+const panelTex = new THREE.CanvasTexture(panelCanvas); panelTex.anisotropy = maxAniso;
+panelMat.map = panelTex; panelMat.needsUpdate = true;
+
+const DIG_W = 52, DIG_GAP = 12, WIN_PAD = 18;
+const winW = n => WIN_PAD * 2 + n * DIG_W + (n - 1) * DIG_GAP;
+const WIN_N = { x: 90, y: 100, w: winW(3), h: 150 };
+const WIN_T = { x: PW - 90 - winW(5), y: 100, w: winW(5), h: 150 };
+
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+function drawBase() {
+  const c = baseCanvas.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, '#79828a'); g.addColorStop(1, '#6a737a');
+  c.fillStyle = g; c.fillRect(0, 0, PW, PH);
+  for (let i = 0; i < 5000; i++) { c.fillStyle = 'rgba(' + (rand() < 0.5 ? '255,255,255' : '0,0,0') + ',' + rand() * 0.05 + ')'; c.fillRect(rand() * PW, rand() * PH, 2, 2); }
+  c.fillStyle = '#f1efe6'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = '500 22px "IBM Plex Sans", sans-serif';
+  c.fillText('ЧИСЛО КОЛИВАНЬ n', WIN_N.x + WIN_N.w / 2, WIN_N.y - 26);
+  c.fillText('ЧАС t, с', WIN_T.x + WIN_T.w / 2, WIN_T.y - 26);
+  c.fillText('МЕРЕЖА', 0.12 * PW, 0.72 * PH); c.fillText('СКИДАННЯ', 0.50 * PW, 0.72 * PH); c.fillText('СТОП', 0.64 * PW, 0.72 * PH);
+  c.font = '600 40px "Oswald", "Arial Narrow", sans-serif';
+  c.fillText('ПОХИЛИЙ МАЯТНИК', (WIN_N.x + WIN_N.w + WIN_T.x) / 2, 150);
+  c.font = '500 24px "IBM Plex Sans", sans-serif';
+  c.fillText('Лабораторна робота №14', (WIN_N.x + WIN_N.w + WIN_T.x) / 2, 200);
+  [WIN_N, WIN_T].forEach(w => {
+    c.fillStyle = '#2d3135'; rrect(c, w.x - 10, w.y - 10, w.w + 20, w.h + 20, 6); c.fill();
+    const gg = c.createLinearGradient(0, w.y, 0, w.y + w.h); gg.addColorStop(0, '#3a1011'); gg.addColorStop(1, '#210909');
+    c.fillStyle = gg; c.fillRect(w.x, w.y, w.w, w.h);
+  });
+}
+
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+function digit(c, x, y, w, h, ch, lit) {
+  const t = w * 0.17, hh = h / 2, vh = hh - t * 1.25;
+  const R = {
+    a: [x + t, y, w - 2 * t, t], g: [x + t, y + hh - t / 2, w - 2 * t, t], d: [x + t, y + h - t, w - 2 * t, t],
+    f: [x, y + t * 0.9, t, vh], b: [x + w - t, y + t * 0.9, t, vh], e: [x, y + hh + t * 0.35, t, vh], c: [x + w - t, y + hh + t * 0.35, t, vh]
+  };
+  const on = lit && SEG[ch] ? SEG[ch] : '';
+  Object.keys(R).forEach(k => {
+    const lit1 = on.indexOf(k) >= 0, r = R[k];
+    c.shadowBlur = lit1 ? 14 : 0; c.shadowColor = '#ff3a28';
+    c.fillStyle = lit1 ? '#ff4a35' : 'rgba(110,22,18,.45)';
+    c.fillRect(r[0], r[1], r[2], r[3]);
+  });
+  c.shadowBlur = 0;
+}
+function number(c, win, str, lit) {            // str like "123.45" (digits and one dot)
+  const digs = str.replace('.', '').length, dot = str.indexOf('.');
+  const pad = WIN_PAD, gap = DIG_GAP, w = (win.w - pad * 2 - gap * (digs - 1)) / digs, h = win.h - pad * 2;
+  let di = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '.') continue;
+    const x = win.x + pad + di * (w + gap);
+    digit(c, x, win.y + pad, w, h, str[i], lit);
+    if (dot === i + 1 && lit) { c.shadowBlur = 12; c.shadowColor = '#ff3a28'; c.fillStyle = '#ff4a35'; c.fillRect(x + w + gap * 0.15, win.y + pad + h - 9, 9, 9); c.shadowBlur = 0; }
+    di++;
+  }
+}
+const fmt = (v, n, dec) => { const s = Math.abs(v).toFixed(dec).replace('.', '').padStart(n, '0').slice(-n); return dec > 0 ? s.slice(0, n - dec) + '.' + s.slice(n - dec) : s; };
+
+function drawPanel(power, nStr, tStr) {
+  pctx.drawImage(baseCanvas, 0, 0);
+  number(pctx, WIN_N, nStr, power);
+  number(pctx, WIN_T, tStr, power);
+  panelTex.needsUpdate = true;
+}
+let panelDirty = true;
+drawBase(); drawPanel(false, '000', '000.00');
+if (document.fonts && document.fonts.ready) {
+  const reload = () => { drawBase(); panelDirty = true; };
+  Promise.all([document.fonts.load('600 20px "IBM Plex Sans"'), document.fonts.load('600 20px "IBM Plex Mono"'), document.fonts.load('600 20px "Oswald"')]).then(reload).catch(() => { });
+}
+
+/* ================= Part E: physics, camera, interaction, UI ================= */
+/* hidden reference values of the model (not shown to the student) */
+const MU = { steel: { steel: 0.16, copper: 0.20, alu: 0.24, pmma: 0.32 }, brass: { steel: 0.19, copper: 0.22, alu: 0.27, pmma: 0.30 } };   // kinetic sliding friction
+const KR = { steel: { steel: 0.20, copper: 0.32, alu: 0.42, pmma: 0.85 }, brass: { steel: 0.30, copper: 0.40, alu: 0.50, pmma: 0.95 } };   // rolling friction, mm
+const C_AIR = 0.008;                                   // air drag and friction in the suspension, 1/s
+const PLATES = { steel: 'Сталь', copper: 'Мідь', alu: 'Алюміній', pmma: 'Оргскло' };
+const SAMPLES = { steel: 'Сталь', brass: 'Латунь' };
+const BALLS = {
+  b1: { name: 'Сталева, Ø20 мм (R = 10,0 мм)', short: 'сталева, R = 10,0 мм', mat: 'steel', R: 10 },
+  b2: { name: 'Латунна, Ø20 мм (R = 10,0 мм)', short: 'латунна, R = 10,0 мм', mat: 'brass', R: 10 },
+  b3: { name: 'Сталева, Ø15 мм (R = 7,5 мм)', short: 'сталева, R = 7,5 мм', mat: 'steel', R: 7.5 }
+};
+const S = {
+  power: false, type: 'slide', plate: 'steel', sample: 'steel', ball: 'b1', gamma: 2, gammaVis: 2, a0: 10, side: 1, a0r: 10,
+  state: 'hold', th: 10 * DEG, om: 0, dir: -1, t: 0, n: 0, peaks: [10], curPeak: 10 * DEG, frozen: null, slip: false, lim: 0,
+  scale: 1, paused: false, tab: 'exp', ledUntil: 0
+};
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
+const dec = (v, n) => v.toFixed(n).replace('.', ',');
+const w2 = () => G * Math.cos(S.gamma * DEG) / LM;
+
+function fric(pk) {                                    // friction deceleration (rad/s^2) at amplitude pk (rad)
+  const Nn = G * Math.sin(S.gamma * DEG);             // N_n / m = g cos(beta)
+  if (S.type === 'slide') return { f: MU[S.sample][S.plate] * Nn / LM, slip: false, lim: 0 };
+  const b = BALLS[S.ball], mu = MU[b.mat][S.plate], lim = 1.35 * S.gamma * mu / 0.2;
+  if (pk / DEG > lim + 1e-9) return { f: mu * Nn / LM, slip: true, lim };
+  return { f: (KR[b.mat][S.plate] * 1e-3 / (b.R * 1e-3)) * Nn / LM, slip: false, lim };
+}
+function rollLimit() { const b = BALLS[S.ball]; return 1.35 * S.gamma * MU[b.mat][S.plate] / 0.2; }
+
+function goHold() {
+  S.state = 'hold'; S.th = S.side * S.a0 * DEG; S.om = 0; S.t = 0; S.n = 0; S.peaks = [S.a0]; S.curPeak = S.a0 * DEG;
+  S.frozen = null; S.slip = false; S.dir = -S.side;
+}
+function stepOnce(h) {
+  const fr = fric(S.curPeak), W = w2(); S.slip = fr.slip; S.lim = fr.lim;
+  const acc = (th, om) => -W * Math.sin(th) - fr.f * S.dir - C_AIR * om;
+  const th0 = S.th, om0 = S.om;
+  const k1t = om0, k1o = acc(th0, om0);
+  const k2t = om0 + 0.5 * h * k1o, k2o = acc(th0 + 0.5 * h * k1t, om0 + 0.5 * h * k1o);
+  const k3t = om0 + 0.5 * h * k2o, k3o = acc(th0 + 0.5 * h * k2t, om0 + 0.5 * h * k2o);
+  const k4t = om0 + h * k3o, k4o = acc(th0 + h * k3t, om0 + h * k3o);
+  const th1 = th0 + h / 6 * (k1t + 2 * k2t + 2 * k3t + k4t), om1 = om0 + h / 6 * (k1o + 2 * k2o + 2 * k3o + k4o);
+  S.t += h;
+  if (th0 * th1 < 0) S.ledUntil = performance.now() + 140;
+  if (om1 * S.dir <= 0 && om0 !== om1) {               // turning point
+    const frac = om0 / (om0 - om1);
+    S.th = th0 + (th1 - th0) * frac; S.om = 0; S.t -= h * (1 - frac);
+    const pk = Math.abs(S.th); S.peaks.push(pk / DEG); S.curPeak = pk;
+    const j = S.peaks.length - 1; if (j % 2 === 0) S.n = j / 2;
+    const f2 = fric(pk);
+    if (W * Math.sin(pk) <= f2.f * 1.15) { S.state = 'rest'; S.om = 0; } else S.dir = -Math.sign(S.th);
+  } else { S.th = th1; S.om = om1; }
+}
+function sim(dt) {
+  const ns = Math.max(1, Math.ceil(dt / 0.002)), h = dt / ns;
+  for (let i = 0; i < ns && S.state === 'swing'; i++) stepOnce(h);
+}
+const nShown = () => (S.state === 'rest' && (S.peaks.length - 1) % 2 === 1) ? (S.peaks.length - 1) / 2 : S.n;
+
+/* ---- camera ---- */
+const TARGET = new THREE.Vector3(0, 36, -4);
+const cam = { az: 28 * DEG, pol: 80 * DEG, r: 185 };
+const HOME = new THREE.Vector3(0, 36, -4), PANEL_AT = new THREE.Vector3(0, 8.6, 24), SCALE_AT = new THREE.Vector3(0, 28, -4);
+const VIEWS = { front: [0, 82, 185], side: [-90, 84, 190], scale: [0, 84, 62], panel: [0, 82, 0] };
+let camAnim = null, aspect = 1.4;
+const fitK = () => (aspect < 1.15 ? 1.15 / aspect : 1);
+function applyCam() {
+  const s = Math.sin(cam.pol);
+  camera.position.set(TARGET.x + cam.r * s * Math.sin(cam.az), TARGET.y + cam.r * Math.cos(cam.pol), TARGET.z + cam.r * s * Math.cos(cam.az));
+  camera.lookAt(TARGET);
+}
+function goView(k) {
+  const v = VIEWS[k]; let to = v[0] * DEG; const from = cam.az;
+  to = from + ((((to - from) + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  const rTo = k === 'panel' ? clamp(34 / (0.536 * aspect), 36, 110) : k === 'scale' ? v[2] * Math.max(1, 1.5 / aspect) : v[2] * fitK();
+  const tg = k === 'panel' ? PANEL_AT : k === 'scale' ? SCALE_AT : HOME;
+  camAnim = { t0: performance.now(), from: { az: cam.az, pol: cam.pol, r: cam.r, tg: TARGET.clone() }, to: { az: to, pol: v[1] * DEG, r: rTo, tg: tg }, dur: 700 };
+  document.querySelectorAll('#views button[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k ? 'true' : 'false'));
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+cam.r = 185 * fitK(); applyCam();
+
+/* ---- picking and pointer handling ---- */
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const shown = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+function setNDC(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
+function pick(e) {
+  setNDC(e); raycaster.setFromCamera(ndc, camera);
+  const h = raycaster.intersectObjects(hot, false).filter(i => shown(i.object));
+  if (!h.length) return null;
+  const s = raycaster.intersectObjects(scene.children, true).find(i => i.object.material && i.object.material.visible !== false && shown(i.object));
+  if (s && s.distance < h[0].distance - 1.5 && s.object !== h[0].object && s.object !== h[0].object.userData.proxy && h[0].userData.act !== 'pend') return null;
+  return h[0];
+}
+const ptrs = new Map(); let drag = null, panMode = false;
+const PAN_LIMIT = 70;
+function panBy(dx, dy) {
+  const k = 2 * cam.r * Math.tan(camera.fov * DEG / 2) / Math.max(1, stage.clientHeight);
+  camera.updateMatrixWorld();
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  TARGET.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  const off = TARGET.clone().sub(HOME), len = off.length();
+  if (len > PAN_LIMIT) TARGET.copy(HOME).addScaledVector(off, PAN_LIMIT / len);
+}
+function currentViewTarget() {
+  const on = document.querySelector('#views button[aria-pressed="true"][data-view]');
+  return on ? (on.dataset.view === 'panel' ? PANEL_AT : on.dataset.view === 'scale' ? SCALE_AT : HOME) : HOME;
+}
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+const tmpPlane = new THREE.Plane(), tmpN = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpH = new THREE.Vector3();
+function dragPend(e) {                                  // hand-deflect the pendulum: ray against the plane of swing
+  setNDC(e); raycaster.setFromCamera(ndc, camera);
+  tiltG.updateMatrixWorld(true);
+  tmpN.set(0, 0, 1).transformDirection(tiltG.matrixWorld);
+  pend.getWorldPosition(tmpP);
+  tmpPlane.setFromNormalAndCoplanarPoint(tmpN, tmpP);
+  if (!raycaster.ray.intersectPlane(tmpPlane, tmpH)) return;
+  const l = tiltG.worldToLocal(tmpH.clone());
+  const th = Math.atan2(l.x, -(l.y - YO));
+  S.side = th >= 0 ? 1 : -1;
+  S.a0 = clamp(Math.round(Math.abs(th) / DEG * 2) / 2, 1, 12);
+  $('a0').value = S.a0; $('a0Val').textContent = dec(S.a0, 1) + '°';
+  goHold();
+}
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  camAnim = null;
+  if (ptrs.size === 2) { const a = Array.from(ptrs.values()); drag = { type: 'pinch', d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), r0: cam.r, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; return; }
+  if (e.button === 2 || e.button === 1 || e.shiftKey) { drag = { type: 'pan', x: e.clientX, y: e.clientY }; canvas.classList.add('panning'); e.preventDefault(); return; }
+  const h = pick(e);
+  if (h) { drag = { type: 'hot', act: h.object.userData.act, x0: e.clientX, y0: e.clientY, moved: false, g0: S.gamma }; if (drag.act === 'pend') { dragPend(e); } }
+  else if (panMode) { drag = { type: 'pan', x: e.clientX, y: e.clientY }; canvas.classList.add('panning'); }
+  else { drag = { type: 'orbit', x: e.clientX, y: e.clientY }; }
+  canvas.classList.add('grabbing');
+});
+canvas.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!drag) { canvas.classList.toggle('pointing', !!pick(e)); return; }
+  if (drag.type === 'pinch') {
+    const a = Array.from(ptrs.values());
+    if (a.length === 2) {
+      cam.r = clamp(drag.r0 * drag.d0 / Math.max(10, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y)), 25, 300);
+      const mx = (a[0].x + a[1].x) / 2, my = (a[0].y + a[1].y) / 2;
+      panBy(mx - drag.mx, my - drag.my); drag.mx = mx; drag.my = my;
+    }
+  }
+  else if (drag.type === 'pan') { panBy(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; }
+  else if (drag.type === 'orbit') { cam.az -= (e.clientX - drag.x) * 0.006; cam.pol = clamp(cam.pol - (e.clientY - drag.y) * 0.005, 0.2, 1.52); drag.x = e.clientX; drag.y = e.clientY; }
+  else if (drag.type === 'hot') {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) drag.moved = true;
+    if (drag.act === 'knob' && drag.moved) setGamma(clamp(Math.round(drag.g0 + (e.clientX - drag.x0) * 0.03), 1, 10));
+    else if (drag.act === 'pend' && drag.moved) dragPend(e);
+  }
+});
+function endPtr(e) {
+  ptrs.delete(e.pointerId);
+  if (drag && drag.type === 'hot' && e.type === 'pointerup') {
+    if (!drag.moved) { const h = pick(e); if (h && h.object.userData.act === drag.act && drag.act !== 'knob' && drag.act !== 'pend') doAct(drag.act); }
+    else if (drag.act === 'pend') doAct('release');
+  }
+  if (ptrs.size === 0) { drag = null; canvas.classList.remove('grabbing'); canvas.classList.remove('panning'); }
+  else if (ptrs.size === 1 && drag && drag.type === 'pinch') { const p = Array.from(ptrs.values())[0]; drag = { type: 'orbit', x: p.x, y: p.y }; }
+}
+canvas.addEventListener('pointerup', endPtr);
+canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('pointerleave', () => canvas.classList.remove('pointing'));
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.r = clamp(cam.r * Math.exp(e.deltaY * 0.0012), 25, 300); camAnim = null; }, { passive: false });
+document.querySelectorAll('#views button[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
+
+/* ---- toast ---- */
+let toastTimer = 0;
+function toast(msg) { $('toast').textContent = msg; clearTimeout(toastTimer); if (msg) toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 7000); }
+
+/* ---- actions ---- */
+function press(name) { if (btnMeshes[name]) btnMeshes[name].userData.press = performance.now() + 160; }
+function readAngle(pk) { return Math.max(0, Math.round((pk + gauss() * 0.1) / 0.5) * 0.5); }
+function doStop() {
+  if (!S.power) { toast('Установка вимкнена: натисніть МЕРЕЖА.'); return; }
+  if (S.frozen) return;
+  if (S.state === 'hold') { toast('Спершу відпустіть маятник.'); return; }
+  const jl = S.peaks.length - 1, j = S.state === 'rest' ? jl : jl - (jl % 2);
+  if (j < 1 || (S.state !== 'rest' && j < 2)) { toast('Лічильник ще показує 0: дочекайтесь першого повного коливання.'); return; }
+  S.frozen = { n: j / 2, an: readAngle(S.peaks[j]), t: S.t, a0: S.a0r };
+}
+function doRelease() {
+  if (!S.power) { toast('Спершу увімкніть живлення (МЕРЕЖА): без нього лічильник і секундомір не працюють.'); return; }
+  if (S.state !== 'hold') goHold();
+  S.a0r = S.a0; S.dir = -S.side; S.state = 'swing'; S.paused = false; setPauseUi();
+  const f = fric(S.curPeak);
+  if (w2() * Math.sin(S.a0 * DEG) <= f.f * 1.15) { S.state = 'rest'; toast('Маятник не рушає з місця: тертя його утримує. Збільште α₀ або γ.'); }
+}
+function doAct(act) {
+  if (act === 'power') { press('power'); setPower(!S.power); }
+  else if (act === 'reset') { press('reset'); goHold(); toast(''); }
+  else if (act === 'stop') { press('stop'); doStop(); }
+  else if (act === 'release') doRelease();
+}
+function setPower(v) { S.power = v; $('btnPower').setAttribute('aria-pressed', v ? 'true' : 'false'); $('btnPower').textContent = v ? 'Вимкнути живлення' : 'Увімкнути живлення'; }
+function setPauseUi() { $('btnPause').setAttribute('aria-pressed', S.paused ? 'true' : 'false'); $('btnPause').textContent = S.paused ? 'Продовжити' : 'Пауза'; }
+function setGamma(v) { S.gamma = v; $('gamma').value = v; $('gVal').textContent = v + '°'; goHold(); updateLim(); }
+function setA0(v) { S.a0 = v; $('a0Val').textContent = dec(v, 1) + '°'; goHold(); }
+function updateLim() {
+  $('limNote').textContent = S.type === 'roll'
+    ? 'Без проковзування кулька котиться лише за α₀ ≲ ' + dec(rollLimit(), 1) + '°. Маятник можна відвести й рукою в 3D-вікні.'
+    : 'Маятник можна відвести й рукою: потягніть його в 3D-вікні та відпустіть.';
+}
+$('btnPower').addEventListener('click', () => doAct('power'));
+$('btnRelease').addEventListener('click', () => doAct('release'));
+$('btnReset').addEventListener('click', () => doAct('reset'));
+$('btnPause').addEventListener('click', () => { S.paused = !S.paused; setPauseUi(); });
+$('gamma').addEventListener('input', e => setGamma(+e.target.value));
+$('a0').addEventListener('input', e => { S.side = S.side || 1; setA0(+e.target.value); });
+document.querySelectorAll('#scaleSeg button').forEach(b => b.addEventListener('click', () => {
+  S.scale = +b.dataset.k; document.querySelectorAll('#scaleSeg button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+}));
+
+/* ---- selectors: type, plate, sample or ball ---- */
+function fillSelect(sel, obj, cur, nameOf) {
+  sel.textContent = '';
+  Object.keys(obj).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = nameOf(obj[k]); if (k === cur) o.selected = true; sel.appendChild(o); });
+}
+function refreshSelectors() {
+  fillSelect($('plate'), PLATES, S.plate, v => v);
+  if (S.type === 'slide') { $('bodyLbl').textContent = 'Зразок (усічена куля)'; fillSelect($('body'), SAMPLES, S.sample, v => v); }
+  else { $('bodyLbl').textContent = 'Кулька'; fillSelect($('body'), BALLS, S.ball, v => v.name); }
+}
+function applyBody() {
+  const slide = S.type === 'slide';
+  slideG.visible = slide; rollG.visible = !slide;
+  sampleMesh.material = S.sample === 'brass' ? MAT.brass : MAT.steel;
+  const b = BALLS[S.ball]; ballMesh.material = b.mat === 'brass' ? MAT.brass : MAT.steel; setBallGeom(b.R / 10);
+  plateMesh.material = plateMats[S.plate];
+  $('btnRec').textContent = 'Записати в таблицю ' + (slide ? '1а' : '2а');
+  refreshLegend();
+}
+function setType(t) {
+  S.type = t;
+  document.querySelectorAll('#typeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t ? 'true' : 'false'));
+  S.gamma = t === 'slide' ? 2 : 5; S.a0 = t === 'slide' ? 10 : 5;
+  $('gamma').value = S.gamma; $('gVal').textContent = S.gamma + '°'; $('a0').value = S.a0; $('a0Val').textContent = dec(S.a0, 1) + '°';
+  refreshSelectors(); applyBody(); goHold(); updateLim(); toast('');
+}
+document.querySelectorAll('#typeSeg button').forEach(b => b.addEventListener('click', () => setType(b.dataset.t)));
+$('plate').addEventListener('change', e => { S.plate = e.target.value; applyBody(); goHold(); updateLim(); });
+$('body').addEventListener('change', e => { if (S.type === 'slide') S.sample = e.target.value; else S.ball = e.target.value; applyBody(); goHold(); updateLim(); });
+
+/* ================= measurements: tables 1a/1b and 2a/2b ================= */
+const MIN_COLS = 5, MAX_COLS = 12;
+const TB = { slide: { ctx: null, rows: [] }, roll: { ctx: null, rows: [] } };
+const T95 = [0, 12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.20];
+const ctxText = (t, c) => {
+  const beta = 90 - c.gamma;
+  return (t === 'slide' ? 'Зразок: ' + SAMPLES[c.body].toLowerCase() : 'Кулька: ' + BALLS[c.body].short) + ' · пластина: ' + PLATES[c.plate].toLowerCase() + ' · γ = ' + c.gamma + '° · β = ' + beta + '°';
+};
+const coef = (t, r, c) => {                                     // working formulas (13) and (11)
+  const a0 = r.a0 * DEG, an = r.an * DEG, beta = (90 - c.gamma) * DEG;
+  let v = Math.tan(beta) * (Math.cos(an) - Math.cos(a0)) / (2 * r.n * (an + a0));
+  if (t === 'roll') v *= BALLS[c.body].R;                       // k in mm because R is in mm
+  return v;
+};
+function stats(t) {
+  const T = TB[t], N = T.rows.length; if (!N) return null;
+  const vals = T.rows.map(r => coef(t, r, T.ctx)), mean = vals.reduce((a, b) => a + b, 0) / N;
+  const d = vals.map(v => v - mean), d2 = d.map(v => v * v), ss = d2.reduce((a, b) => a + b, 0);
+  const s = N > 1 ? Math.sqrt(ss / (N * (N - 1))) : null, delta = s == null ? null : (T95[N - 1] || 2.2) * s;
+  return { vals, mean, d, d2, s, delta, E: delta == null ? null : delta / mean * 100 };
+}
+function fillTable(tbl, defs, data, showDel) {
+  const cols = Math.max(MIN_COLS, data.length);
+  tbl.textContent = '';
+  const hr = tbl.createTHead().insertRow();
+  const h0 = document.createElement('th'); h0.textContent = '№'; hr.appendChild(h0);
+  for (let i = 0; i < cols; i++) {
+    const th = document.createElement('th'); th.textContent = String(i + 1);
+    if (showDel && i < data.length) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'del'; b.textContent = '×'; b.dataset.i = String(i); b.setAttribute('aria-label', 'Видалити вимірювання ' + (i + 1));
+      th.appendChild(b);
+    }
+    hr.appendChild(th);
+  }
+  const tb = tbl.createTBody();
+  defs.forEach(d => {
+    const tr = tb.insertRow(); tr.insertCell().textContent = d.l;
+    for (let i = 0; i < cols; i++) tr.insertCell().textContent = i < data.length ? d.f(data[i], i) : '';
+  });
+}
+function defsA(t) {
+  const d = [
+    { l: 'α₀, °', f: r => dec(r.a0, 1) }, { l: 'αₙ, °', f: r => dec(r.an, 1) },
+    { l: 'α₀, рад', f: r => dec(r.a0 * DEG, 4) }, { l: 'αₙ, рад', f: r => dec(r.an * DEG, 4) },
+    { l: 'n', f: r => (Number.isInteger(r.n) ? String(r.n) : dec(r.n, 1)) }, { l: 'γ, °', f: () => String(TB[t].ctx.gamma) }
+  ];
+  if (t === 'roll') d.push({ l: 'R, мм', f: () => dec(BALLS[TB.roll.ctx.body].R, 1) });
+  return d;
+}
+function renderTables() {
+  ['slide', 'roll'].forEach(t => {
+    const T = TB[t], suf = t === 'slide' ? 'S' : 'R';
+    fillTable($('tbl' + suf), defsA(t), T.rows, true);
+    $('cap' + suf).textContent = T.ctx ? ctxText(t, T.ctx) : 'Параметри встановляться за першим записаним вимірюванням.';
+    $('cap' + suf + '2').textContent = $('cap' + suf).textContent;
+    $('recCount' + suf).textContent = String(T.rows.length);
+  });
+  renderProc();
+}
+$('tblS').addEventListener('click', e => { const b = e.target.closest('button.del'); if (!b) return; TB.slide.rows.splice(+b.dataset.i, 1); if (!TB.slide.rows.length) TB.slide.ctx = null; renderTables(); });
+$('tblR').addEventListener('click', e => { const b = e.target.closest('button.del'); if (!b) return; TB.roll.rows.splice(+b.dataset.i, 1); if (!TB.roll.rows.length) TB.roll.ctx = null; renderTables(); });
+$('btnClearS').addEventListener('click', () => { TB.slide.rows = []; TB.slide.ctx = null; renderTables(); toast(''); });
+$('btnClearR').addEventListener('click', () => { TB.roll.rows = []; TB.roll.ctx = null; renderTables(); toast(''); });
+
+$('btnRec').addEventListener('click', () => {
+  const t = S.type, T = TB[t];
+  if (!S.power) { toast('Установка вимкнена: натисніть МЕРЕЖА.'); return; }
+  if (S.state === 'hold') { toast('Спершу відпустіть маятник і дочекайтесь кількох коливань.'); return; }
+  let m;
+  if (S.frozen) m = S.frozen;
+  else {
+    const jl = S.peaks.length - 1, j = S.state === 'rest' ? jl : jl - (jl % 2);
+    if (j < 1 || (S.state !== 'rest' && j < 2)) { toast('Лічильник ще показує 0: дочекайтесь першого повного коливання.'); return; }
+    m = { n: j / 2, an: readAngle(S.peaks[j]), t: S.t, a0: S.a0r, running: true };
+  }
+  const ctx = { plate: S.plate, body: t === 'slide' ? S.sample : S.ball, gamma: S.gamma };
+  if (T.rows.length >= MAX_COLS) { toast('У таблиці вже ' + MAX_COLS + ' вимірювань. Очистіть її, щоб продовжити.'); return; }
+  if (T.rows.length && (T.ctx.plate !== ctx.plate || T.ctx.body !== ctx.body || T.ctx.gamma !== ctx.gamma)) {
+    toast('У таблиці інші умови (' + ctxText(t, T.ctx) + '). Поверніть їх або очистіть таблицю.'); return;
+  }
+  T.ctx = ctx; T.rows.push({ a0: m.a0, an: m.an, n: m.n }); renderTables();
+  toast(m.running ? 'СТОП не натиснуто: записано поточні значення лічильника.' : '');
+});
+
+/* ---- processing: tables 1b, 2b and the summary tiles ---- */
+function tile(label, val, unit) { return '<div class="m"><small>' + label + '</small><b class="sm">' + val + '</b>' + (unit ? '<span>' + unit + '</span>' : '') + '</div>'; }
+function renderProc() {
+  ['slide', 'roll'].forEach(t => {
+    const suf = t === 'slide' ? 'S' : 'R', st = stats(t), T = TB[t], sym = t === 'slide' ? 'μ' : 'k', dg = t === 'slide' ? 4 : 3, u = t === 'slide' ? '' : 'мм';
+    const rows = T.rows.map((r, i) => ({ v: st.vals[i], d: st.d[i], d2: st.d2[i] }));
+    fillTable($('tbl' + suf + '2'), [
+      { l: sym + 'ᵢ' + (u ? ', ' + u : ''), f: r => dec(r.v, dg) },
+      { l: 'Δ' + sym + 'ᵢ' + (u ? ', ' + u : ''), f: r => (r.d < 0 ? '−' : '+') + dec(Math.abs(r.d), dg) },
+      { l: 'Δ' + sym + 'ᵢ²', f: r => dec(r.d2, dg + 3) }
+    ], st ? rows : [], false);
+    const box = $('sum' + suf);
+    if (!st) { box.innerHTML = ''; }
+    else {
+      let h = tile('Вимірювань N', String(T.rows.length), '') + tile(sym + ' середнє', dec(st.mean, dg), u);
+      if (st.s != null) h += tile('S' + sym, dec(st.s, dg + 1), u) + tile('Δ' + sym + ' (P = 0,95)', dec(st.delta, dg + 1), u) + tile('E', dec(st.E, 1), '%');
+      box.innerHTML = h;
+    }
+  });
+  drawCharts();
+}
+
+/* ---- charts ---- */
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function niceMax(v) { const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }
+function decimalsFor(step) { let d = 0; while (Math.abs(step * Math.pow(10, d) - Math.round(step * Math.pow(10, d))) > 1e-9 && d < 5) d++; return d; }
+function plot(cv, w, h, cfg) {                                   // segs: [[x0,y0,x1,y1]], pts: [[x,y]]
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const ink = cssVar('--ink'), muted = cssVar('--muted'), line = cssVar('--line'), accent = cssVar('--accent'), surf = cssVar('--surface');
+  const small = cfg.small, L = small ? 34 : 50, R = 12, T = 10, B = small ? 30 : 42, PWd = w - L - R, PHt = h - T - B;
+  const xmax = cfg.xmax, ymax = cfg.ymax, X = x => L + x / xmax * PWd, Y = y => T + PHt - y / ymax * PHt;
+  c.font = (small ? '10px' : '11px') + ' "IBM Plex Mono", monospace'; c.textBaseline = 'middle';
+  const dx = decimalsFor(xmax / 5), dy = decimalsFor(ymax / 5);
+  for (let i = 0; i <= 5; i++) {
+    const gx = X(xmax * i / 5), gy = Y(ymax * i / 5);
+    c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); c.moveTo(gx, T); c.lineTo(gx, T + PHt); c.moveTo(L, gy); c.lineTo(L + PWd, gy); c.stroke();
+    c.fillStyle = muted; c.textAlign = 'center'; c.fillText((xmax * i / 5).toFixed(dx).replace('.', ','), gx, T + PHt + 12);
+    c.textAlign = 'right'; c.fillText((ymax * i / 5).toFixed(dy).replace('.', ','), L - 6, gy);
+  }
+  c.strokeStyle = muted; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, T); c.lineTo(L, T + PHt); c.lineTo(L + PWd, T + PHt); c.stroke();
+  c.font = (small ? '11px' : '12px') + ' "IBM Plex Sans", sans-serif'; c.fillStyle = ink; c.textAlign = 'center';
+  c.fillText(cfg.xlab, L + PWd / 2, h - (small ? 5 : 9));
+  c.save(); c.translate(11, T + PHt / 2); c.rotate(-Math.PI / 2); c.fillText(cfg.ylab, 0, 0); c.restore();
+  c.save(); c.strokeStyle = accent; c.lineWidth = small ? 1.6 : 1.8; c.globalAlpha = small ? 1 : 0.55;
+  cfg.segs.forEach(s => { c.beginPath(); c.moveTo(X(s[0]), Y(s[1])); c.lineTo(X(s[2]), Y(s[3])); c.stroke(); });
+  c.restore();
+  cfg.pts.forEach(p => { c.fillStyle = accent; c.strokeStyle = surf; c.lineWidth = 1.5; c.beginPath(); c.arc(X(p[0]), Y(p[1]), small ? 3.2 : 4.5, 0, 6.2832); c.fill(); c.stroke(); });
+}
+function drawDecay(t) {
+  const suf = t === 'slide' ? 'S' : 'R', cv = $('chart' + suf), wrap = $('chart' + suf + 'Wrap'), empty = $('chart' + suf + 'Empty'), T = TB[t];
+  const has = T.rows.length > 0; empty.hidden = has; cv.hidden = !has;
+  if (!has || S.tab !== 'calc') return;
+  const w = Math.max(240, wrap.clientWidth), h = Math.round(Math.max(220, Math.min(300, w * 0.55)));
+  const xm = niceMax(Math.max.apply(null, T.rows.map(r => r.n)) * 1.15), ym = niceMax(Math.max.apply(null, T.rows.map(r => r.a0)) * 1.12);
+  plot(cv, w, h, { xmax: xm, ymax: ym, xlab: 'n, число коливань', ylab: 'α, °', segs: T.rows.map(r => [0, r.a0, r.n, r.an]), pts: T.rows.map(r => [r.n, r.an]).concat(T.rows.map(r => [0, r.a0])) });
+}
+let liveLen = -1, liveType = '';
+function drawLive(force) {
+  const key = S.peaks.length + S.state + S.a0;
+  if (!force && key === liveType) return; liveType = key;
+  const cv = $('liveChart'), w = Math.max(220, cv.parentElement.clientWidth - 28), h = 150;
+  const pk = S.peaks, xm = Math.max(4, Math.ceil((pk.length - 1) / 2 + 0.5)), ym = niceMax(Math.max(S.a0, 1) * 1.15);
+  const segs = [], pts = pk.map((v, j) => [j / 2, v]);
+  for (let j = 1; j < pk.length; j++) segs.push([(j - 1) / 2, pk[j - 1], j / 2, pk[j]]);
+  plot(cv, w, h, { small: true, xmax: xm, ymax: ym, xlab: 'число коливань', ylab: 'α, °', segs: segs, pts: pts });
+}
+function drawCharts() { drawDecay('slide'); drawDecay('roll'); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => { drawCharts(); drawLive(true); }); ro.observe($('chartSWrap')); ro.observe($('chartRWrap')); ro.observe($('liveChart').parentElement); }
+new MutationObserver(() => { drawCharts(); drawLive(true); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { drawCharts(); drawLive(true); }); }
+
+/* ---- UI refresh ---- */
+function updateUI() {
+  const fz = S.frozen, n = fz ? fz.n : nShown();
+  $('rN').textContent = Number.isInteger(n) ? String(n) : dec(n, 1);
+  $('rT').textContent = dec(fz ? fz.t : S.t, 2);
+  $('rA').textContent = dec(S.th / DEG, 1);
+  $('rPk').textContent = S.state === 'hold' ? '—' : dec(fz ? fz.an : S.peaks[S.peaks.length - 1], fz ? 1 : 1);
+  $('rG').textContent = String(S.gamma); $('rB').textContent = String(90 - S.gamma);
+  let txt, kind = 'idle';
+  if (!S.power) txt = 'Установка вимкнена';
+  else if (S.state === 'hold') txt = 'Маятник відведено на α₀ = ' + dec(S.a0, 1) + '°. Відпустіть його';
+  else if (S.state === 'rest') { txt = 'Маятник зупинився'; }
+  else if (S.slip) { txt = 'Кулька проковзує: зменште α₀ (межа ≈ ' + dec(S.lim, 1) + '°)'; kind = 'warn'; }
+  else { txt = S.frozen ? 'СТОП: лічильник зупинено, маятник коливається' : 'Маятник коливається, лічильник іде'; kind = 'run'; }
+  if (S.paused) txt += ' · пауза';
+  $('chipText').textContent = txt; $('chip').dataset.s = kind;
+  drawLive(false);
+}
+
+/* ---- main loop ---- */
+let last = performance.now(), uiT = 0, panT = 0;
+const redOn = 0x5a1109;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dtReal = Math.min(0.05, (now - last) / 1000); last = now;
+  if (document.hidden) return;
+  if (!S.paused && S.state === 'swing') sim(dtReal * S.scale);
+  if (S.tab !== 'exp') return;
+
+  if (camAnim) {
+    const k = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    cam.az = camAnim.from.az + (camAnim.to.az - camAnim.from.az) * e; cam.pol = camAnim.from.pol + (camAnim.to.pol - camAnim.from.pol) * e; cam.r = camAnim.from.r + (camAnim.to.r - camAnim.from.r) * e;
+    TARGET.lerpVectors(camAnim.from.tg, camAnim.to.tg, e);
+    if (k >= 1) camAnim = null;
+  }
+  applyCam();
+
+  S.gammaVis += (S.gamma - S.gammaVis) * (1 - Math.exp(-dtReal / 0.12));
+  tiltG.rotation.x = -S.gammaVis * DEG;
+  pend.rotation.z = S.th;
+  knobG.rotation.x = S.gammaVis * 0.9;
+  ledMat.emissive.setHex(now < S.ledUntil ? 0x33ff55 : 0x000000);
+  Object.keys(btnMeshes).forEach(k => {
+    const m = btnMeshes[k], pr = now < (m.userData.press || 0) || (k === 'power' && S.power);
+    m.position.z = m.userData.z0 - (pr ? (k === 'power' && S.power ? 0.35 : 0.5) : 0);
+  });
+  redMat.emissive.setHex(S.power ? redOn : 0x000000);
+
+  panT += dtReal; uiT += dtReal;
+  if (panT > 0.06 || panelDirty) {
+    panT = 0; panelDirty = false;
+    const fz = S.frozen, n = fz ? fz.n : nShown(), t = fz ? fz.t : S.t;
+    drawPanel(S.power, fmt(n, 3, Number.isInteger(n) ? 0 : 1), fmt(Math.min(t, 999.99), 5, 2));
+  }
+  if (uiT > 0.1) { uiT = 0; updateUI(); }
+  renderer.render(scene, camera);
+  updateTags();
+}
+requestAnimationFrame(frame);
+
+/* ---- tabs ---- */
+const TABS = ['exp', 'log', 'calc', 'theory'];
+function showTab(k, focus) {
+  S.tab = k;
+  TABS.forEach(id => {
+    const on = id === k, t = $('tab-' + id);
+    t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1;
+    $('pane-' + id).hidden = !on;
+    if (on && focus) t.focus();
+  });
+  if (k === 'exp') { resize(); last = performance.now(); drawLive(true); }
+  if (k === 'calc') drawCharts();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
+$('tabs').addEventListener('keydown', e => {
+  const i = TABS.indexOf(S.tab); let n = -1;
+  if (e.key === 'ArrowRight') n = (i + 1) % TABS.length;
+  else if (e.key === 'ArrowLeft') n = (i + TABS.length - 1) % TABS.length;
+  else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = TABS.length - 1;
+  if (n >= 0) { e.preventDefault(); showTab(TABS[n], true); }
+});
+
+/* ---- labels ("Підписи") ---- */
+function anchor(parent, x, y, z) { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); return o; }
+const onPanel = (p, q) => { const xy = panelXY(p, q); return anchor(box, xy[0], xy[1], PZ + 0.8); };
+const PARTS = [
+  { n: '1', name: 'Блок із секундоміром і лічильником коливань', at: anchor(box, -11, PT + BH + 0.6, BZ + 3) },
+  { n: '2', name: 'Основа з ніжками регульованої висоти', at: anchor(scene, -17, 2.6, 19) },
+  { n: '3', name: 'Стійка', at: anchor(colG, 0, 7, 1.9) },
+  { n: '4', name: 'Корпус', at: anchor(colG, -2.4, AXY + 4.3, 0) },
+  { n: '5', name: 'Кронштейн з кутовими шкалами', at: anchor(tiltG, 2.9, 3.0, 1.6) },
+  { n: '6', name: 'Панель зі змінною пластиною', at: anchor(tiltG, -11.9, 13.8, 0.6) },
+  { n: '8', name: 'Стійка підвісу маятника', at: anchor(tiltG, 0.7, 42, -0.6) },
+  { n: '9', name: 'Тіло, що ковзає або котиться', at: anchor(pend, 0, -LP - 2.0, 2.2) },
+  { n: '10', name: 'Призматична опора', at: anchor(pend, 1.3, 0.8, ZP_SL), only: () => S.type === 'slide' },
+  { n: '11', name: 'Вороток нахилу', at: anchor(knobG, -2.6, 0, 0) },
+  { n: '12', name: 'Фотоелектричний датчик', at: anchor(tiltG, 2.4, 5.5, 1.8) },
+  { n: 'А', name: 'Шкала кута відхилення маятника', at: anchor(tiltG, 9.4, 13.9, 0.6) },
+  { n: 'Б', name: 'Шкала кута нахилу панелі γ', at: anchor(dialG, 0, 3.0, 0.6) },
+  { n: 'В', name: 'Змінна пластина', at: anchor(tiltG, -9.8, YPL, 0.95) },
+  { n: 'Г', name: 'Показник маятника', at: anchor(pend, 0.8, -DYS + 1.4, 1.6) },
+  { n: 'Д', name: 'Індикатор числа коливань', at: onPanel((WIN_N.x + WIN_N.w / 2) / PW, (WIN_N.y + WIN_N.h / 2) / PH) },
+  { n: 'Е', name: 'Індикатор часу (секундомір)', at: onPanel((WIN_T.x + WIN_T.w / 2) / PW, (WIN_T.y + WIN_T.h / 2) / PH) },
+  { n: 'Ж', name: 'Кнопки МЕРЕЖА, СКИДАННЯ, СТОП', at: onPanel(0.36, 0.92) }
+];
+let tagsOn = false, hlIdx = -1;
+function setHl(i) {
+  hlIdx = i;
+  PARTS.forEach((p, k) => { p.el.classList.toggle('on', k === i); p.li.classList.toggle('on', k === i); });
+}
+PARTS.forEach((p, k) => {
+  const el = document.createElement('div'); el.className = 'tag'; el.textContent = p.n; el.title = p.n + ' — ' + p.name;
+  el.addEventListener('mouseenter', () => setHl(k)); el.addEventListener('mouseleave', () => setHl(-1));
+  el.addEventListener('click', () => setHl(hlIdx === k ? -1 : k));
+  $('tags').appendChild(el); p.el = el;
+  const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span');
+  b.textContent = p.n; t.textContent = p.name; li.appendChild(b); li.appendChild(t);
+  li.addEventListener('mouseenter', () => setHl(k)); li.addEventListener('mouseleave', () => setHl(-1));
+  li.addEventListener('click', () => setHl(hlIdx === k ? -1 : k));
+  $('legendList').appendChild(li); p.li = li;
+});
+function refreshLegend() { PARTS.forEach(p => { if (p.only) p.li.hidden = !p.only(); }); }
+const tmpV = new THREE.Vector3();
+function updateTags() {
+  if (!tagsOn) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  PARTS.forEach(p => {
+    p.at.getWorldPosition(tmpV); tmpV.project(camera);
+    const vis = tmpV.z > -1 && tmpV.z < 1 && (!p.only || p.only());
+    p.el.hidden = !vis;
+    if (vis) p.el.style.transform = 'translate(' + ((tmpV.x * 0.5 + 0.5) * w).toFixed(1) + 'px,' + ((-tmpV.y * 0.5 + 0.5) * h).toFixed(1) + 'px) translate(-50%,-50%)';
+  });
+}
+$('btnTags').addEventListener('click', () => {
+  tagsOn = !tagsOn;
+  $('btnTags').setAttribute('aria-pressed', tagsOn ? 'true' : 'false');
+  $('tags').hidden = !tagsOn; $('legend3d').hidden = !tagsOn;
+  if (!tagsOn) setHl(-1); else updateTags();
+});
+
+/* ---- photo viewer ---- */
+let lbFrom = null;
+function lbOpen(btn) {
+  lbFrom = btn;
+  $('lbImg').src = btn.dataset.src; $('lbImg').alt = btn.querySelector('img').alt; $('lbCap').textContent = btn.dataset.cap;
+  $('lb').hidden = false; $('lbClose').focus();
+}
+function lbClose() { $('lb').hidden = true; $('lbImg').removeAttribute('src'); if (lbFrom) lbFrom.focus(); }
+document.querySelectorAll('.ph').forEach(b => b.addEventListener('click', () => lbOpen(b)));
+$('lbClose').addEventListener('click', lbClose);
+$('lb').addEventListener('click', e => { if (e.target === $('lb')) lbClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lb').hidden) lbClose(); });
+
+/* ---- start ---- */
+refreshSelectors(); applyBody(); goHold(); updateLim(); renderTables(); drawLive(true);
+
+</script>
+
+</body></html>
